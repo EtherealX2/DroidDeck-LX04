@@ -1,0 +1,33 @@
+# Python / Build
+__pycache__/
+*.py[cod]
+*$py.class
+pc/.venv/
+pc/build/
+*.spec
+
+# Android Build & Signing
+android/build/
+*.keystore
+*.jks
+*.idsig
+
+# Binaries & Packaged Release Artifacts (upload to GitHub Releases instead)
+dist/
+release/
+pc/tools/
+*.apk
+*.exe
+*.zip
+
+# Personal Runtime Config & Secrets (NEVER commit!)
+config.json
+agent_usage_history.json
+icons/
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

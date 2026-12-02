@@ -1,0 +1,440 @@
+import asyncio
+import base64
+import hashlib
+import io
+import json
+import re
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Tuple
+
+from PIL import Image
+
+APP_NAME_MAP = {
+    "cloudmusic": "网易云音乐",
+    "netease": "网易云音乐",
+    "qqmusic": "QQ音乐",
+    "kugou": "酷狗音乐",
+    "kuwo": "酷我音乐",
+    "spotify": "Spotify",
+    "applemusic": "Apple Music",
+    "chrome": "Chrome",
+    "msedge": "Edge",
+    "firefox": "Firefox",
+    "potplayer": "PotPlayer",
+    "foobar": "Foobar2000",
+    "vlc": "VLC",
+    "bilibili": "哔哩哔哩",
+    "foliam": "Foliam 音乐",
+    "yesplay": "YesPlayMusic",
+    "lx-music": "洛雪音乐",
+}
+
+VIDEO_APP_HINTS = (
+    "msedge", "chrome", "firefox", "brave", "opera", "vivaldi",
+    "potplayer", "vlc", "bilibili", "mpv", "kodi", "douyin",
+    "iqiyi", "youku", "qqvideo", "tencentvideo", "wmplayer", "movies",
+)
+MUSIC_APP_HINTS = (
+    "cloudmusic", "netease", "qqmusic", "kugou", "kuwo",
+    "spotify", "applemusic", "foobar", "foliam", "yesplay", "lx-music",
+)
+
+LRC_LINE_RE = re.compile(r"\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]")
+
+
+def _fmt_time(sec: float) -> str:
+    s = max(0, int(round(sec)))
+    h, rem = divmod(s, 3600)
+    m, sec_i = divmod(rem, 60)
+    if h > 0:
+        return f"{h}:{m:02d}:{sec_i:02d}"
+    return f"{m:02d}:{sec_i:02d}"
+
+
+def _friendly_app_name(app_id: str) -> str:
+    low = (app_id or "").lower()
+    for k, v in APP_NAME_MAP.items():
+        if k in low:
+            return v
+    if not app_id:
+        return "媒体播放"
+    base = app_id.split("!")[0].split("\\")[-1].replace(".exe", "")
+    return base[:16] or "媒体播放"
+
+
+def _parse_lrc(lrc_text: str) -> List[Tuple[float, str]]:
+    lines: List[Tuple[float, str]] = []
+    if not lrc_text:
+        return lines
+    for raw in lrc_text.splitlines():
+        matches = list(LRC_LINE_RE.finditer(raw))
+        if not matches:
+            continue
+        text = LRC_LINE_RE.sub("", raw).strip()
+        if not text:
+            continue
+        for m in matches:
+            mins = int(m.group(1))
+            secs = int(m.group(2))
+            frac = m.group(3) or "0"
+            if len(frac) == 1:
+                ms = int(frac) * 100
+            elif len(frac) == 2:
+                ms = int(frac) * 10
+            else:
+                ms = int(frac[:3])
+            t = mins * 60.0 + secs + ms / 1000.0
+            lines.append((t, text))
+    lines.sort(key=lambda x: x[0])
+    return lines
+
+
+def _http_get_json(url: str, headers: Optional[Dict[str, str]] = None, timeout: float = 4.0) -> Any:
+    req = urllib.request.Request(url, headers=headers or {"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="ignore"))
+
+
+def fetch_lyrics_sync(title: str, artist: str) -> List[Tuple[float, str]]:
+    """Fetch synced LRC lyrics from NetEase Cloud Music first, then LRCLIB fallback."""
+    clean_title = re.sub(r"\s*[\(\[（【].*?[\)\]）】]\s*", " ", title or "").strip() or (title or "").strip()
+    clean_artist = (artist or "").split("/")[0].split(",")[0].strip()
+    if not clean_title:
+        return []
+
+    # Source 1: NetEase Cloud Music public search + lyric API
+    try:
+        query = f"{clean_title} {clean_artist}".strip()
+        s_url = "https://music.163.com/api/search/get/web?" + urllib.parse.urlencode(
+            {"s": query, "type": 1, "offset": 0, "total": "true", "limit": 3}
+        )
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "Referer": "https://music.163.com/",
+        }
+        s_data = _http_get_json(s_url, headers=headers, timeout=4.0)
+        songs = ((s_data or {}).get("result") or {}).get("songs") or []
+        for song in songs:
+            sid = song.get("id")
+            if not sid:
+                continue
+            l_url = f"https://music.163.com/api/song/lyric?id={sid}&lv=1&tv=-1"
+            l_data = _http_get_json(l_url, headers=headers, timeout=4.0)
+            lrc = ((l_data or {}).get("lrc") or {}).get("lyric") or ""
+            parsed = _parse_lrc(lrc)
+            if parsed:
+                return parsed
+    except Exception:
+        pass
+
+    # Source 2: LRCLIB open synced lyrics API
+    try:
+        q = urllib.parse.urlencode({"track_name": clean_title, "artist_name": clean_artist})
+        data = _http_get_json(f"https://lrclib.net/api/get?{q}", timeout=4.0)
+        synced = (data or {}).get("syncedLyrics") or ""
+        parsed = _parse_lrc(synced)
+        if parsed:
+            return parsed
+    except Exception:
+        pass
+
+    return []
+
+
+def _extract_cover_and_color(raw_bytes: bytes) -> Tuple[str, str, bool]:
+    """Resize album/video thumbnail preserving aspect ratio (up to 240px) and extract dark ambient tint."""
+    img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+    w, h = img.size
+    is_wide = bool(h > 0 and (w / float(h)) >= 1.32)
+    img_small = img.copy()
+    img_small.thumbnail((240, 240), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    img_small.save(buf, format="JPEG", quality=80, optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+    # Compute rich dark ambient accent from center-weighted average
+    tiny = img_small.resize((8, 8), Image.Resampling.BILINEAR)
+    pixels = list(tiny.getdata())
+    r = sum(p[0] for p in pixels) / len(pixels)
+    g = sum(p[1] for p in pixels) / len(pixels)
+    b = sum(p[2] for p in pixels) / len(pixels)
+    # Darken to keep white text crisp
+    scale = 0.42
+    r_d = max(24, min(115, int(r * scale)))
+    g_d = max(24, min(115, int(g * scale)))
+    b_d = max(30, min(125, int(b * scale)))
+    color_hex = f"#{r_d:02X}{g_d:02X}{b_d:02X}"
+    return b64, color_hex, is_wide
+
+
+class MediaTracker:
+    def __init__(self) -> None:
+        self._manager = None
+        self._winrt_ok = True
+        self._current_key = ""
+        self._cover_b64 = ""
+        self._cover_id = ""
+        self._cover_color = "#2A2438"
+        self._cover_wide = False
+        self._current_title = ""
+        self._current_artist = ""
+        self._lyrics_cache: Dict[str, List[Tuple[float, str]]] = {}
+        self._lyrics_loading: set = set()
+        self._last_pos_sec = 0.0
+        self._last_pos_ts = time.monotonic()
+        self._duration_sec = 0.0
+        self._is_playing = False
+        self.offset_sec: float = 0.55
+        self.latest: Dict[str, Any] = self._empty_state()
+
+    def _empty_state(self) -> Dict[str, Any]:
+        return {
+            "active": False,
+            "media_type": "music",
+            "has_lyrics": False,
+            "app": "媒体控制",
+            "title": "未播放媒体",
+            "artist": "打开音乐或视频即可同步显示",
+            "is_playing": False,
+            "position": 0,
+            "duration": 0,
+            "pos_text": "00:00",
+            "dur_text": "00:00",
+            "progress": 0,
+            "lyric_prev": "",
+            "lyric": "",
+            "lyric_next": "",
+            "lyric_next2": "",
+            "cover_id": "",
+            "cover_b64": "",
+            "cover_color": "#231E36",
+        }
+
+    def force_load_lyrics(self) -> None:
+        if self._current_key and self._current_title:
+            asyncio.create_task(
+                self._load_lyrics_bg(self._current_key, self._current_title, self._current_artist)
+            )
+
+    def _lookup_lyric_window(self, key: str, pos_sec: float) -> Tuple[bool, str, str, str, str]:
+        if key in self._lyrics_loading:
+            return False, "", "正在匹配歌词...", "", ""
+        lines = self._lyrics_cache.get(key)
+        if not lines:
+            return False, "", "", "", ""
+        target = pos_sec + self.offset_sec
+        cur_idx = -1
+        for i, (t, _) in enumerate(lines):
+            if t <= target:
+                cur_idx = i
+            else:
+                break
+        if cur_idx < 0:
+            c0 = lines[0][1]
+            c1 = lines[1][1] if len(lines) > 1 else ""
+            c2 = lines[2][1] if len(lines) > 2 else ""
+            return True, "", c0, c1, c2
+        prev_l = lines[cur_idx - 1][1] if cur_idx > 0 else ""
+        cur_l = lines[cur_idx][1]
+        next_l = lines[cur_idx + 1][1] if cur_idx + 1 < len(lines) else ""
+        next2_l = lines[cur_idx + 2][1] if cur_idx + 2 < len(lines) else ""
+        return True, prev_l, cur_l, next_l, next2_l
+
+    def fast_tick(self) -> Optional[Dict[str, Any]]:
+        """Lightweight 100ms interpolated lyric tick; returns delta payload only when lyric changes."""
+        if not self.latest.get("active") or not self._current_key:
+            return None
+        now_mono = time.monotonic()
+        if self._is_playing:
+            est_pos = self._last_pos_sec + (now_mono - self._last_pos_ts)
+        else:
+            est_pos = self._last_pos_sec
+        if self._duration_sec > 0:
+            est_pos = min(est_pos, self._duration_sec)
+            progress = int(round(max(0.0, min(100.0, (est_pos / self._duration_sec) * 100.0))))
+        else:
+            progress = self.latest.get("progress", 0)
+
+        has_lrc, prev_l, cur_l, next_l, next2_l = self._lookup_lyric_window(self._current_key, est_pos)
+        pos_txt = _fmt_time(est_pos)
+        dur_txt = _fmt_time(self._duration_sec) if self._duration_sec > 0 else ""
+        if cur_l != self.latest.get("lyric") or next_l != self.latest.get("lyric_next") or has_lrc != self.latest.get("has_lyrics"):
+            self.latest["has_lyrics"] = has_lrc
+            self.latest["lyric_prev"] = prev_l
+            self.latest["lyric"] = cur_l
+            self.latest["lyric_next"] = next_l
+            self.latest["lyric_next2"] = next2_l
+            self.latest["progress"] = progress
+            self.latest["position"] = int(est_pos)
+            self.latest["pos_text"] = pos_txt
+            self.latest["dur_text"] = dur_txt
+            return {
+                "type": "lyric_tick",
+                "has_lyrics": has_lrc,
+                "lyric_prev": prev_l,
+                "lyric": cur_l,
+                "lyric_next": next_l,
+                "lyric_next2": next2_l,
+                "progress": progress,
+                "pos_text": pos_txt,
+                "dur_text": dur_txt,
+                "is_playing": self._is_playing,
+            }
+        return None
+
+    async def _load_lyrics_bg(self, key: str, title: str, artist: str) -> None:
+        if key in self._lyrics_cache or key in self._lyrics_loading:
+            return
+        self._lyrics_loading.add(key)
+        try:
+            loop = asyncio.get_running_loop()
+            parsed = await loop.run_in_executor(None, fetch_lyrics_sync, title, artist)
+            if len(self._lyrics_cache) > 25:
+                self._lyrics_cache.pop(next(iter(self._lyrics_cache)))
+            self._lyrics_cache[key] = parsed
+        finally:
+            self._lyrics_loading.discard(key)
+
+    async def poll(self) -> Dict[str, Any]:
+        if not self._winrt_ok:
+            return self.latest
+        try:
+            from winrt.windows.media.control import (
+                GlobalSystemMediaTransportControlsSessionManager as SessionManager,
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus as PlaybackStatus,
+            )
+            from winrt.windows.storage.streams import Buffer, InputStreamOptions
+        except Exception:
+            self._winrt_ok = False
+            return self.latest
+
+        try:
+            if self._manager is None:
+                self._manager = await SessionManager.request_async()
+            session = self._manager.get_current_session()
+            if session is None:
+                self._current_key = ""
+                self.latest = self._empty_state()
+                return self.latest
+
+            props = await session.try_get_media_properties_async()
+            pb = session.get_playback_info()
+            tl = session.get_timeline_properties()
+
+            title = (props.title or "").strip() if props else ""
+            artist = (props.artist or "").strip() if props else ""
+            app_id = session.source_app_user_model_id or ""
+            app_name = _friendly_app_name(app_id)
+            low_app_id = app_id.lower()
+            is_music_app = any(k in low_app_id for k in MUSIC_APP_HINTS)
+            is_video_app = any(k in low_app_id for k in VIDEO_APP_HINTS)
+            is_playing = bool(pb and pb.playback_status == PlaybackStatus.PLAYING)
+
+            if not title:
+                self.latest = self._empty_state()
+                return self.latest
+
+            # Timeline position calibrated via SMTC last_updated_time when available
+            raw_pos = tl.position.total_seconds() if (tl and tl.position) else 0.0
+            duration = tl.end_time.total_seconds() if (tl and tl.end_time) else 0.0
+            calibrated_pos = raw_pos
+            if raw_pos > 0 and is_playing and tl and tl.last_updated_time:
+                try:
+                    lu = tl.last_updated_time
+                    if isinstance(lu, datetime):
+                        if lu.tzinfo is None:
+                            lu = lu.replace(tzinfo=timezone.utc)
+                        elapsed = (datetime.now(timezone.utc) - lu).total_seconds()
+                        if 0.0 <= elapsed <= 600.0:
+                            calibrated_pos = raw_pos + elapsed
+                except Exception:
+                    pass
+            now_mono = time.monotonic()
+
+            track_key = f"{title}||{artist}"
+            if track_key != self._current_key:
+                self._current_key = track_key
+                self._current_title = title
+                self._current_artist = artist
+                self._last_pos_sec = max(0.0, calibrated_pos)
+                self._last_pos_ts = now_mono
+                self._cover_b64 = ""
+                self._cover_id = ""
+                self._cover_color = "#2A2438"
+                self._cover_wide = False
+
+                # Read album/video thumbnail once per track change
+                if props and props.thumbnail:
+                    try:
+                        stream = await props.thumbnail.open_read_async()
+                        size = int(stream.size)
+                        if 0 < size < 8 * 1024 * 1024:
+                            buf = Buffer(size)
+                            await stream.read_async(buf, size, InputStreamOptions.READ_AHEAD)
+                            raw_bytes = bytes(buf)
+                            b64, color_hex, is_wide = _extract_cover_and_color(raw_bytes)
+                            self._cover_b64 = b64
+                            self._cover_id = hashlib.md5(raw_bytes[:2048]).hexdigest()[:10]
+                            self._cover_color = color_hex
+                            self._cover_wide = is_wide
+                    except Exception:
+                        pass
+
+                media_type_init = "video" if (not is_music_app and (is_video_app or self._cover_wide)) else "music"
+                if media_type_init == "music":
+                    asyncio.create_task(self._load_lyrics_bg(track_key, title, artist))
+            else:
+                if raw_pos > 0:
+                    cur_est = self._last_pos_sec + ((now_mono - self._last_pos_ts) if is_playing else 0.0)
+                    # Smoothly re-sync whenever drift exceeds 0.45s or playback paused
+                    if abs(calibrated_pos - cur_est) > 0.45 or not is_playing:
+                        self._last_pos_sec = max(0.0, calibrated_pos)
+                        self._last_pos_ts = now_mono
+                elif not is_playing:
+                    self._last_pos_ts = now_mono
+
+            if is_playing:
+                est_pos = self._last_pos_sec + (now_mono - self._last_pos_ts)
+                if raw_pos == 0 and duration == 0:
+                    self._last_pos_sec = est_pos
+                    self._last_pos_ts = now_mono
+            else:
+                est_pos = self._last_pos_sec
+            self._is_playing = is_playing
+            self._duration_sec = duration
+            if duration > 0:
+                est_pos = min(est_pos, duration)
+                progress = int(round(max(0.0, min(100.0, (est_pos / duration) * 100.0))))
+            else:
+                progress = 0
+
+            media_type = "video" if (not is_music_app and (is_video_app or self._cover_wide)) else "music"
+            has_lrc, lyric_prev, lyric_cur, lyric_next, lyric_next2 = self._lookup_lyric_window(track_key, est_pos)
+
+            self.latest = {
+                "active": True,
+                "media_type": media_type,
+                "has_lyrics": has_lrc,
+                "app": app_name,
+                "title": title,
+                "artist": artist or app_name,
+                "is_playing": is_playing,
+                "position": int(est_pos),
+                "duration": int(duration),
+                "pos_text": _fmt_time(est_pos),
+                "dur_text": _fmt_time(duration) if duration > 0 else "",
+                "progress": progress,
+                "lyric_prev": lyric_prev,
+                "lyric": lyric_cur,
+                "lyric_next": lyric_next,
+                "lyric_next2": lyric_next2,
+                "cover_id": self._cover_id,
+                "cover_b64": self._cover_b64,
+                "cover_color": self._cover_color,
+            }
+            return self.latest
+        except Exception:
+            return self.latest

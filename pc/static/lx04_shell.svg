@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 456" width="640" height="456">
+  <defs>
+    <!-- Ceramic white body vertical shading with realistic chin curvature -->
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="62%" stop-color="#F4F5F8"/>
+      <stop offset="84%" stop-color="#E4E7EE"/>
+      <stop offset="95%" stop-color="#D0D4DE"/>
+      <stop offset="100%" stop-color="#B8BECB"/>
+    </linearGradient>
+
+    <!-- Subtle side edge lighting for 3D ceramic volume -->
+    <linearGradient id="bodyRim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="8%" stop-color="#FFFFFF" stop-opacity="0.1"/>
+      <stop offset="92%" stop-color="#FFFFFF" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.75"/>
+    </linearGradient>
+
+    <!-- Piano black front glass panel -->
+    <linearGradient id="glassGrad" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#282A30"/>
+      <stop offset="38%" stop-color="#141519"/>
+      <stop offset="100%" stop-color="#090A0C"/>
+    </linearGradient>
+
+    <!-- Diagonal studio reflection on bezel -->
+    <linearGradient id="glassShine" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Recessed speaker slot inner depth -->
+    <linearGradient id="slotGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2B303A"/>
+      <stop offset="55%" stop-color="#525A68"/>
+      <stop offset="100%" stop-color="#8B93A3"/>
+    </linearGradient>
+
+    <!-- Contact shadow under speaker -->
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.65"/>
+      <stop offset="65%" stop-color="#000000" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Cutout mask for exact 800:480 (5:3) active LCD window: 500x300 at (70, 58) -->
+    <mask id="lcdCutout">
+      <rect x="0" y="0" width="640" height="456" fill="white"/>
+      <rect x="70" y="58" width="500" height="300" rx="16" ry="16" fill="black"/>
+    </mask>
+
+    <!-- Clip for diagonal glass sheen inside black glass bezel -->
+    <clipPath id="glassClip">
+      <rect x="24" y="20" width="592" height="376" rx="64" ry="64"/>
+    </clipPath>
+  </defs>
+
+  <!-- Soft realistic desk contact shadow -->
+  <ellipse cx="320" cy="442" rx="268" ry="11" fill="url(#floorShadow)"/>
+
+  <!-- Everything masked around the exact 500x300 transparent LCD window -->
+  <g mask="url(#lcdCutout)">
+    <!-- Ceramic white outer shell -->
+    <rect x="10" y="8" width="620" height="432" rx="76" ry="76" fill="url(#bodyGrad)"/>
+    <rect x="10.75" y="8.75" width="618.5" height="430.5" rx="75.25" ry="75.25" fill="none" stroke="url(#bodyRim)" stroke-width="1.5"/>
+
+    <!-- Subtle chin separation shadow -->
+    <rect x="22" y="18" width="596" height="380" rx="66" ry="66" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="2"/>
+
+    <!-- Front black glass bezel -->
+    <rect x="24" y="20" width="592" height="376" rx="64" ry="64" fill="url(#glassGrad)"/>
+    <rect x="24.75" y="20.75" width="590.5" height="374.5" rx="63.25" ry="63.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1.5"/>
+
+    <!-- Studio diagonal glass reflection on bezel -->
+    <polygon points="24,20 455,20 265,396 24,396" fill="url(#glassShine)" clip-path="url(#glassClip)"/>
+
+    <!-- Inner LCD recess lip -->
+    <rect x="69.5" y="57.5" width="501" height="301" rx="16.5" ry="16.5" fill="none" stroke="#000000" stroke-opacity="0.85" stroke-width="2"/>
+
+    <!-- Iconic Xiaomi LX04 bottom 26-slot curved speaker grille -->
+    <g id="grille">
+      <rect x="86"  y="417" width="6" height="10" rx="3" fill="url(#slotGrad)" opacity="0.65"/>
+      <rect x="104" y="415" width="6.5" height="13" rx="3.2" fill="url(#slotGrad)" opacity="0.82"/>
+      <rect x="122" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="140" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="158" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="176" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="194" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="212" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="230" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="248" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="266" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="284" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="302" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="320" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="338" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="356" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="374" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="392" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="410" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="428" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="446" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="464" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="482" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="500" y="414" width="7" height="15" rx="3.5" fill="url(#slotGrad)"/>
+      <rect x="518" y="415" width="6.5" height="13" rx="3.2" fill="url(#slotGrad)" opacity="0.82"/>
+      <rect x="536" y="417" width="6" height="10" rx="3" fill="url(#slotGrad)" opacity="0.65"/>
+    </g>
+  </g>
+</svg>

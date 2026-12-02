@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DroidDeck-LX04 · 产品动效宣传片</title>
+<style>
+  :root {
+    --bg: #07090f;
+    --card: #12151f;
+    --card-border: rgba(255,255,255,0.08);
+    --text: #f4f6fb;
+    --muted: #8b95a8;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --pink: #f472b6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== Cinema 16:9 Stage ===== */
+  .viewport {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 35%, #11182c 0%, #07090f 70%);
+    overflow: hidden;
+  }
+
+  /* Animated Ambient Orbs */
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.45;
+    pointer-events: none; transition: all 1.6s cubic-bezier(.22,1,.36,1);
+  }
+  .orb-1 { width: 520px; height: 520px; background: #2563eb; top: -140px; left: -100px; }
+  .orb-2 { width: 480px; height: 480px; background: #7c3aed; bottom: -160px; right: -100px; }
+  .orb-3 { width: 360px; height: 360px; background: #059669; top: 40%; left: 55%; opacity: 0.18; }
+
+  body[data-scene="2"] .orb-1 { background: #0284c7; transform: translate(120px, 60px) scale(1.1); }
+  body[data-scene="2"] .orb-2 { background: #db2777; transform: translate(-80px, -40px); }
+  body[data-scene="3"] .orb-1 { background: #0d9488; transform: translate(60px, 120px) scale(1.15); }
+  body[data-scene="3"] .orb-2 { background: #4f46e5; transform: translate(-120px, -60px); }
+  body[data-scene="3"] .orb-3 { background: #10b981; opacity: 0.35; }
+  body[data-scene="4"] .orb-1 { background: #f59e0b; opacity: 0.3; }
+  body[data-scene="4"] .orb-2 { background: #3b82f6; opacity: 0.35; }
+  body[data-scene="5"] .orb-1 { background: #38bdf8; transform: translate(220px, 140px) scale(1.2); opacity: 0.4; }
+  body[data-scene="5"] .orb-2 { background: #818cf8; transform: translate(-220px, -140px) scale(1.2); opacity: 0.4; }
+
+  /* Subtle Grid Floor */
+  .grid-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(circle at 50% 50%, black 20%, transparent 80%);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, black 20%, transparent 80%);
+  }
+
+  /* 1280x720 Scaled Cinema Frame */
+  .stage {
+    position: relative; width: 1280px; height: 720px;
+    transform-origin: center center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+
+  /* ===== Top Headline Banner ===== */
+  .headline-wrap {
+    position: absolute; top: 34px; left: 0; right: 0;
+    text-align: center; z-index: 20; pointer-events: none;
+    transition: all 0.7s cubic-bezier(.22,1,.36,1);
+  }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 14px; border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    font-size: 13px; font-weight: 600; letter-spacing: 0.08em;
+    color: #93c5fd; backdrop-filter: blur(12px);
+    margin-bottom: 10px;
+  }
+  .kicker .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #34d399;
+    box-shadow: 0 0 10px #34d399;
+  }
+  .title {
+    font-size: 42px; font-weight: 800; letter-spacing: -0.02em;
+    background: linear-gradient(180deg, #ffffff 20%, #b4c2d8 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    line-height: 1.18;
+  }
+  .subtitle {
+    margin-top: 8px; font-size: 16px; color: var(--muted); font-weight: 500;
+  }
+  body[data-scene="5"] .headline-wrap { opacity: 0; transform: translateY(-24px); }
+
+  /* ===== LX04 Hardware Shell ===== */
+  .device-stage {
+    position: relative; margin-top: 96px;
+    perspective: 1400px; z-index: 10;
+    transition: all 0.9s cubic-bezier(.22,1,.36,1);
+  }
+  body[data-scene="1"] .device-stage { transform: translateY(10px) scale(0.98); }
+  body[data-scene="2"] .device-stage { transform: translate(-150px, 14px) scale(0.93); }
+  body[data-scene="3"] .device-stage { transform: translate(0px, 14px) scale(1.02); }
+  body[data-scene="4"] .device-stage { transform: translate(0px, 14px) scale(0.98); }
+  body[data-scene="5"] .device-stage { transform: translateY(80px) scale(0.65); opacity: 0; pointer-events: none; }
+
+  .lx04-shell {
+    position: relative;
+    width: 740px; height: 472px;
+    border-radius: 56px;
+    background: linear-gradient(180deg, #f8fafc 0%, #e6ebf2 62%, #cfd6e0 100%);
+    padding: 20px 20px 44px 20px;
+    box-shadow:
+      0 42px 90px rgba(0,0,0,0.72),
+      0 0 0 1px rgba(255,255,255,0.75) inset,
+      0 -10px 24px rgba(15,23,42,0.18) inset,
+      0 0 80px rgba(56,189,248,0.16);
+    transform-style: preserve-3d;
+    transition: transform 1.0s cubic-bezier(.22,1,.36,1), box-shadow 1.0s ease;
+  }
+  body[data-scene="1"] .lx04-shell { transform: rotateX(5deg) rotateY(-4deg); }
+  body[data-scene="2"] .lx04-shell { transform: rotateX(2deg) rotateY(7deg); }
+  body[data-scene="3"] .lx04-shell {
+    transform: rotateX(0deg) rotateY(0deg);
+    box-shadow: 0 42px 95px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.8) inset, 0 0 100px rgba(16,185,129,0.22);
+  }
+  body[data-scene="4"] .lx04-shell { transform: rotateX(3deg) rotateY(0deg); }
+
+  /* Speaker Grille Dots */
+  .grille {
+    position: absolute; bottom: 13px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 11px; align-items: center;
+  }
+  .grille span {
+    width: 5px; height: 11px; border-radius: 3px;
+    background: #8a94a6; box-shadow: inset 0 1px 2px rgba(0,0,0,0.55);
+  }
+  .grille span:nth-child(odd) { height: 9px; opacity: 0.85; }
+
+  /* Inner Black Bezel */
+  .lx04-bezel {
+    position: relative; width: 100%; height: 100%;
+    border-radius: 36px;
+    background: #07090d;
+    padding: 16px;
+    box-shadow: inset 0 2px 10px rgba(255,255,255,0.08), inset 0 0 0 1px rgba(255,255,255,0.06);
+    overflow: hidden;
+  }
+  /* Glass Glare */
+  .lx04-bezel::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 50;
+    background: linear-gradient(125deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.01) 34%, transparent 35%);
+    border-radius: 36px;
+  }
+
+  /* Real 800x480 Scaled Screen */
+  .lx04-screen {
+    position: relative; width: 100%; height: 100%;
+    border-radius: 20px; background: #0b0e14;
+    overflow: hidden; display: flex; flex-direction: column;
+    padding: 10px 12px 12px 12px;
+  }
+
+  /* Screen Topbar */
+  .screen-top {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 26px; margin-bottom: 8px; flex-shrink: 0;
+  }
+  .status-pill {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; font-weight: 600; color: #dbe3f0;
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+  }
+  .top-btns { display: flex; gap: 6px; }
+  .top-btn {
+    padding: 3px 10px; border-radius: 8px; font-size: 11px; font-weight: 600;
+    background: rgba(255,255,255,0.08); color: #cbd5e1;
+  }
+
+  /* Pages Carousel inside Screen */
+  .pages-track {
+    position: relative; flex: 1; display: flex; width: 200%;
+    transition: transform 0.85s cubic-bezier(.22,1,.36,1);
+  }
+  .pages-track.show-ai { transform: translateX(-50%); }
+
+  .bento-page {
+    width: 50%; height: 100%; flex-shrink: 0;
+    display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(3, 1fr);
+    gap: 9px; padding-right: 2px;
+  }
+
+  /* Bento Card Base */
+  .tile {
+    position: relative; border-radius: 16px;
+    background: #141822;
+    border: 1px solid rgba(255,255,255,0.07);
+    overflow: hidden;
+    transition: transform 0.35s cubic-bezier(.22,1,.36,1), box-shadow 0.35s ease, border-color 0.35s ease;
+  }
+  .tile.highlight {
+    border-color: rgba(56,189,248,0.85);
+    box-shadow: 0 0 0 2px rgba(56,189,248,0.28), 0 12px 26px rgba(56,189,248,0.18);
+    transform: scale(1.025);
+    z-index: 6;
+  }
+  .tile.tap-pulse {
+    animation: tapPulse 0.45s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes tapPulse {
+    0% { transform: scale(1); }
+    40% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+
+  /* ===== Home Page Tiles ===== */
+  /* Media Tile (2x2) */
+  .t-media {
+    grid-column: 1 / span 2; grid-row: 1 / span 2;
+    background: linear-gradient(145deg, #1b1e2c 0%, #12151f 100%);
+    padding: 11px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .media-head {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; color: #f87171; font-weight: 700;
+  }
+  .eq-bars { display: flex; align-items: flex-end; gap: 2px; height: 11px; }
+  .eq-bars i {
+    display: block; width: 2.5px; background: #f87171; border-radius: 2px;
+    animation: eq 0.9s ease-in-out infinite alternate;
+  }
+  .eq-bars i:nth-child(2) { animation-delay: 0.2s; }
+  .eq-bars i:nth-child(3) { animation-delay: 0.45s; }
+  .eq-bars i:nth-child(4) { animation-delay: 0.15s; }
+  @keyframes eq { from { height: 3px; } to { height: 11px; } }
+
+  .media-mid { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .media-info { min-width: 0; flex: 1; }
+  .media-song { font-size: 15px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .media-artist { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .media-lyric { font-size: 11px; color: #38bdf8; margin-top: 4px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .media-cover {
+    width: 58px; height: 58px; border-radius: 12px; flex-shrink: 0;
+    background: conic-gradient(from 120deg, #38bdf8, #818cf8, #f472b6, #fbbf24, #38bdf8);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+    position: relative;
+  }
+  .media-cover::after {
+    content: "♪"; font-size: 24px; color: rgba(255,255,255,0.92);
+    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  .media-ctrl {
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    background: rgba(255,255,255,0.06); border-radius: 12px; padding: 6px 0;
+  }
+  .media-ctrl span { font-size: 12px; color: #cbd5e1; }
+  .media-play {
+    width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #0f172a;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 11px;
+  }
+
+  /* Clock Tile (2x1) */
+  .t-clock {
+    grid-column: 3 / span 2; grid-row: 1 / span 1;
+    background: linear-gradient(180deg, #171c28 0%, #11151e 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .clock-time {
+    font-size: 36px; font-weight: 800; letter-spacing: 0.02em; color: #fff;
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .clock-date { font-size: 11px; color: #94a3b8; margin-top: 5px; font-weight: 600; }
+
+  /* Weather Tile (2x2) */
+  .t-weather {
+    grid-column: 5 / span 2; grid-row: 1 / span 2;
+    background: linear-gradient(180deg, #f59e0b 0%, #fb923c 55%, #f97316 100%);
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 12px 12px 0 12px;
+    border-color: rgba(255,255,255,0.22);
+  }
+  .wx-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .wx-temp {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 46px; font-weight: 900; line-height: 0.9; color: #fff;
+    text-shadow: 0 3px 0 rgba(0,0,0,0.14);
+  }
+  .wx-sun {
+    width: 38px; height: 38px; border-radius: 8px;
+    background: repeating-linear-gradient(0deg, #fff 0 3px, rgba(255,255,255,0.82) 3px 5px);
+    box-shadow: 0 0 22px rgba(255,255,255,0.65);
+    animation: floatSun 3.2s ease-in-out infinite;
+  }
+  @keyframes floatSun { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .wx-city { font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.95); margin-top: 4px; }
+  .wx-fc {
+    margin: 0 -12px; padding: 14px 12px 9px 12px;
+    background: linear-gradient(180deg, rgba(54,83,20,0) 0%, rgba(54,83,20,0.65) 45%, rgba(34,84,61,0.88) 100%);
+    display: flex; justify-content: space-between; text-align: center;
+  }
+  .wx-fc div { flex: 1; }
+  .wx-fc small { display: block; font-size: 10px; color: rgba(255,255,255,0.85); }
+  .wx-fc b { font-size: 14px; color: #fff; }
+
+  /* System Rings Tile (2x1) */
+  .t-rings {
+    grid-column: 1 / span 2; grid-row: 3 / span 1;
+    background: #131722; display: flex; align-items: center; justify-content: space-around; padding: 6px 8px;
+  }
+  .ring-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .ring-svg { width: 46px; height: 46px; transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: rgba(255,255,255,0.09); stroke-width: 5; }
+  .ring-fg { fill: none; stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 0.7s cubic-bezier(.22,1,.36,1); }
+  .ring-val { font-size: 12px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; margin-top: -2px; }
+  .ring-lbl { font-size: 9.5px; color: #94a3b8; font-weight: 700; }
+
+  /* Wake Volume Slider (1x2) */
+  .t-vol {
+    grid-column: 3 / span 1; grid-row: 2 / span 2;
+    background: #131722; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 9px 6px;
+  }
+  .vol-head { font-size: 10.5px; color: #94a3b8; font-weight: 700; }
+  #wakeCanvas { width: 100%; height: 136px; display: block; }
+  .vol-pct { font-size: 13px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+
+  /* Action Buttons */
+  .t-mute {
+    grid-column: 4 / span 1; grid-row: 2 / span 1;
+    background: linear-gradient(145deg, #ef4444, #dc2626);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-size: 12px; font-weight: 700; color: #fff;
+  }
+  .t-play {
+    grid-column: 4 / span 1; grid-row: 3 / span 1;
+    background: linear-gradient(145deg, #8b5cf6, #6d28d9);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-size: 11px; font-weight: 700; color: #fff; text-align: center;
+  }
+  .t-desk {
+    grid-column: 5 / span 2; grid-row: 3 / span 1;
+    background: linear-gradient(135deg, #10b981, #059669);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-size: 13px; font-weight: 800; color: #fff;
+  }
+  .ico { font-size: 20px; line-height: 1; }
+
+  /* ===== AI Usage Page Tiles (Exact Default Layout) ===== */
+  .t-ai-bal {
+    grid-column: 1 / span 2; grid-row: 1 / span 2;
+    background: radial-gradient(circle at 20% 0%, rgba(56,189,248,0.16), #131722 65%);
+    padding: 13px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .ai-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ai-title { font-size: 12px; font-weight: 700; color: #e2e8f0; display: flex; align-items: center; gap: 5px; }
+  .ai-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.3);
+    transition: all 0.35s ease;
+  }
+  .ai-number {
+    font-size: 40px; font-weight: 900; letter-spacing: -0.02em; color: #fff;
+    font-variant-numeric: tabular-nums; text-align: center;
+    text-shadow: 0 4px 20px rgba(56,189,248,0.28);
+  }
+  .ai-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: #94a3b8; font-weight: 600;
+  }
+  .ai-delta { color: #34d399; font-weight: 700; }
+
+  .t-ai-heat {
+    grid-column: 3 / span 4; grid-row: 1 / span 2;
+    background: radial-gradient(circle at 80% 0%, rgba(16,185,129,0.14), #111918 65%);
+    padding: 13px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  #heatCanvas { width: 100%; height: 112px; display: block; }
+
+  .t-ai-chart {
+    grid-column: 1 / span 6; grid-row: 3 / span 1;
+    background: linear-gradient(90deg, #131826 0%, #151b2b 100%);
+    padding: 9px 13px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  #chartCanvas { width: 100%; height: 58px; display: block; }
+
+  /* ===== Fullscreen Flip Clock Overlay inside LX04 Screen ===== */
+  .flip-overlay {
+    position: absolute; inset: 0; z-index: 40;
+    background: radial-gradient(circle at 50% 40%, #161b28 0%, #07090e 85%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    opacity: 0; transform: scale(0.92); pointer-events: none;
+    transition: all 0.65s cubic-bezier(.22,1,.36,1);
+  }
+  .flip-overlay.show { opacity: 1; transform: scale(1); }
+  .flip-row { display: flex; align-items: center; gap: 14px; }
+  .flip-card {
+    position: relative; width: 148px; height: 158px; border-radius: 22px;
+    background: linear-gradient(180deg, #1d2332 0%, #171c28 49%, #11151f 51%, #161b26 100%);
+    border: 1px solid rgba(255,255,255,0.09);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 94px; font-weight: 900; color: #f8fafc; font-variant-numeric: tabular-nums;
+    overflow: hidden;
+  }
+  .flip-card::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px;
+    background: rgba(0,0,0,0.65); box-shadow: 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .flip-card.flipping { animation: flipAnim 0.55s cubic-bezier(.22,1,.36,1); }
+  @keyframes flipAnim {
+    0% { transform: rotateX(0deg); }
+    45% { transform: rotateX(-24deg) scale(0.98); }
+    100% { transform: rotateX(0deg); }
+  }
+  .flip-colon { font-size: 72px; font-weight: 900; color: #38bdf8; animation: blink 1s infinite; }
+  @keyframes blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0.25; } }
+  .flip-meta { font-size: 14px; color: #94a3b8; font-weight: 600; letter-spacing: 0.08em; }
+
+  /* ===== Virtual Touch Ripple Cursor ===== */
+  .touch-cursor {
+    position: absolute; width: 34px; height: 34px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.92);
+    background: radial-gradient(circle, rgba(56,189,248,0.55), rgba(56,189,248,0.05));
+    box-shadow: 0 0 20px rgba(56,189,248,0.75);
+    pointer-events: none; z-index: 60;
+    opacity: 0; transform: translate(-50%, -50%) scale(0.8);
+    transition: left 0.55s cubic-bezier(.22,1,.36,1), top 0.55s cubic-bezier(.22,1,.36,1), opacity 0.25s ease, transform 0.2s ease;
+  }
+  .touch-cursor.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .touch-cursor.pressing { transform: translate(-50%, -50%) scale(0.72); background: rgba(56,189,248,0.85); }
+
+  /* ===== Right Floating Callouts (Scene 2) ===== */
+  .callouts {
+    position: absolute; right: 56px; top: 210px; width: 320px;
+    display: flex; flex-direction: column; gap: 14px; z-index: 25;
+    opacity: 0; transform: translateX(40px); pointer-events: none;
+    transition: all 0.7s cubic-bezier(.22,1,.36,1);
+  }
+  body[data-scene="2"] .callouts { opacity: 1; transform: translateX(0); }
+  .callout-card {
+    padding: 14px 16px; border-radius: 16px;
+    background: rgba(18,22,34,0.78);
+    border: 1px solid rgba(255,255,255,0.09);
+    backdrop-filter: blur(14px);
+    transition: all 0.4s ease;
+  }
+  .callout-card.active {
+    border-color: rgba(56,189,248,0.65);
+    background: rgba(24,33,54,0.9);
+    transform: translateX(-8px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+  .callout-card h4 { font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+  .callout-card p { font-size: 12px; color: #94a3b8; line-height: 1.45; }
+
+  /* ===== Scene 4 Feature Strip ===== */
+  .spec-strip {
+    position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%) translateY(20px);
+    display: flex; gap: 12px; z-index: 25; opacity: 0;
+    transition: all 0.65s cubic-bezier(.22,1,.36,1);
+  }
+  body[data-scene="4"] .spec-strip { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .spec-pill {
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.12);
+    font-size: 13px; font-weight: 700; color: #e2e8f0; backdrop-filter: blur(12px);
+    white-space: nowrap;
+  }
+  .spec-pill b { color: #38bdf8; }
+
+  /* ===== Scene 5 Outro ===== */
+  .outro {
+    position: absolute; inset: 0; z-index: 30;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; opacity: 0; transform: scale(0.94); pointer-events: none;
+    transition: all 0.85s cubic-bezier(.22,1,.36,1);
+  }
+  body[data-scene="5"] .outro { opacity: 1; transform: scale(1); pointer-events: auto; }
+  .outro-logo {
+    width: 82px; height: 82px; border-radius: 24px;
+    background: linear-gradient(135deg, #38bdf8, #6366f1 55%, #a855f7);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px; font-weight: 900; color: #fff;
+    box-shadow: 0 20px 60px rgba(99,102,241,0.45);
+    margin-bottom: 22px;
+  }
+  .outro h1 {
+    font-size: 62px; font-weight: 900; letter-spacing: -0.03em;
+    background: linear-gradient(180deg, #ffffff 10%, #a5b4fc 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .outro p { font-size: 20px; color: #94a3b8; margin-top: 12px; font-weight: 500; }
+  .outro-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; max-width: 720px; }
+  .outro-tags span {
+    padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0;
+  }
+  .outro-cta {
+    margin-top: 34px; display: inline-flex; align-items: center; gap: 10px;
+    padding: 12px 26px; border-radius: 999px;
+    background: #fff; color: #0b0f19; font-size: 15px; font-weight: 800;
+    box-shadow: 0 14px 36px rgba(255,255,255,0.18);
+  }
+
+  /* ===== Bottom Director Controls (Auto-hideable for clean recording) ===== */
+  .controls {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    z-index: 100; display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; border-radius: 999px;
+    background: rgba(15,19,30,0.86); border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  body.clean-mode .controls { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(20px); }
+  .ctrl-btn {
+    border: none; background: rgba(255,255,255,0.08); color: #f1f5f9;
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .ctrl-btn:hover { background: rgba(255,255,255,0.16); }
+  .ctrl-btn.primary { background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; }
+  .ctrl-btn.rec { background: #ef4444; color: #fff; }
+  .prog-wrap {
+    width: 200px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.12);
+    overflow: hidden; cursor: pointer;
+  }
+  .prog-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #818cf8); }
+  .time-lbl { font-size: 11px; color: #94a3b8; font-variant-numeric: tabular-nums; min-width: 64px; text-align: center; }
+  .clean-hint {
+    position: fixed; top: 14px; right: 16px; z-index: 100;
+    font-size: 11px; color: rgba(255,255,255,0.45); display: none;
+  }
+  body.clean-mode .clean-hint { display: block; }
+</style>
+</head>
+<body data-scene="1">
+  <div class="viewport">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-bg"></div>
+
+    <div class="stage" id="stage">
+      <!-- Dynamic Top Headline -->
+      <div class="headline-wrap">
+        <div class="kicker"><span class="dot"></span><span id="kickerTxt">DROIDDECK-LX04 · 小爱触屏音箱专版</span></div>
+        <div class="title" id="titleTxt">把闲置 LX04，变成全能桌面副屏</div>
+        <div class="subtitle" id="subTxt">76 KB 纯原生 Java 客户端 · 60fps 丝滑动画 · Wi-Fi / USB 零延迟直连</div>
+      </div>
+
+      <!-- Center LX04 Hardware Shell -->
+      <div class="device-stage">
+        <div class="lx04-shell">
+          <div class="lx04-bezel">
+            <div class="lx04-screen" id="lxScreen">
+              <!-- Screen Status Bar -->
+              <div class="screen-top">
+                <div class="status-pill">
+                  <span class="status-dot"></span>
+                  <span id="screenPageLbl">我的电脑 · 主仪表盘 (1/3)</span>
+                </div>
+                <div class="top-btns">
+                  <span class="top-btn">&lt;</span>
+                  <span class="top-btn">&gt;</span>
+                  <span class="top-btn">夜</span>
+                </div>
+              </div>
+
+              <!-- 2-Page Carousel: Home + AI Usage -->
+              <div class="pages-track" id="pagesTrack">
+                <!-- PAGE 1: 主仪表盘 (6x3) -->
+                <div class="bento-page">
+                  <div class="tile t-media" id="tileMedia">
+                    <div class="media-head">
+                      <div class="eq-bars"><i></i><i></i><i></i><i></i></div>
+                      <span>网易云音乐</span>
+                    </div>
+                    <div class="media-mid">
+                      <div class="media-info">
+                        <div class="media-song">星海漫游</div>
+                        <div class="media-artist">Synthwave Studio</div>
+                        <div class="media-lyric" id="lyricLine">晚风掠过屏幕的光...</div>
+                      </div>
+                      <div class="media-cover"></div>
+                    </div>
+                    <div class="media-ctrl">
+                      <span>⏮</span>
+                      <div class="media-play">❚❚</div>
+                      <span>⏭</span>
+                    </div>
+                  </div>
+
+                  <div class="tile t-clock" id="tileClock">
+                    <div class="clock-time" id="miniClock">11:48</div>
+                    <div class="clock-date">12月2日 星期三</div>
+                  </div>
+
+                  <div class="tile t-weather" id="tileWeather">
+                    <div class="wx-top">
+                      <div class="wx-temp">26°</div>
+                      <div class="wx-sun"></div>
+                    </div>
+                    <div class="wx-city">☀ 上海 · 晴间多云</div>
+                    <div class="wx-fc">
+                      <div><small>今天</small><b>27°</b></div>
+                      <div><small>明天</small><b>24°</b></div>
+                      <div><small>后天</small><b>22°</b></div>
+                    </div>
+                  </div>
+
+                  <div class="tile t-rings" id="tileRings">
+                    <div class="ring-item">
+                      <svg class="ring-svg" viewBox="0 0 44 44">
+                        <circle class="ring-bg" cx="22" cy="22" r="17" />
+                        <circle class="ring-fg" id="ringCpu" cx="22" cy="22" r="17" stroke="#38bdf8" stroke-dasharray="106.8" stroke-dashoffset="76" />
+                      </svg>
+                      <div class="ring-val" id="valCpu">28%</div>
+                      <div class="ring-lbl">CPU</div>
+                    </div>
+                    <div class="ring-item">
+                      <svg class="ring-svg" viewBox="0 0 44 44">
+                        <circle class="ring-bg" cx="22" cy="22" r="17" />
+                        <circle class="ring-fg" id="ringRam" cx="22" cy="22" r="17" stroke="#a78bfa" stroke-dasharray="106.8" stroke-dashoffset="49" />
+                      </svg>
+                      <div class="ring-val" id="valRam">54%</div>
+                      <div class="ring-lbl">内存</div>
+                    </div>
+                    <div class="ring-item">
+                      <svg class="ring-svg" viewBox="0 0 44 44">
+                        <circle class="ring-bg" cx="22" cy="22" r="17" />
+                        <circle class="ring-fg" id="ringGpu" cx="22" cy="22" r="17" stroke="#34d399" stroke-dasharray="106.8" stroke-dashoffset="68" />
+                      </svg>
+                      <div class="ring-val" id="valGpu">36%</div>
+                      <div class="ring-lbl">GPU</div>
+                    </div>
+                  </div>
+
+                  <div class="tile t-vol" id="tileVol">
+                    <div class="vol-head">🔊 音量</div>
+                    <canvas id="wakeCanvas" width="160" height="272"></canvas>
+                    <div class="vol-pct" id="volPct">62%</div>
+                  </div>
+
+                  <div class="tile t-mute"><div class="ico">🔇</div><span>静音</span></div>
+                  <div class="tile t-play"><div class="ico">⏯</div><span>播放/暂停</span></div>
+                  <div class="tile t-desk"><div class="ico">🖥</div><span>显示桌面</span></div>
+                </div>
+
+                <!-- PAGE 2: AI用量 (6x3 Default Layout) -->
+                <div class="bento-page">
+                  <div class="tile t-ai-bal" id="tileAiBal">
+                    <div class="ai-head">
+                      <span class="ai-title">✨ AI 余额</span>
+                      <span class="ai-badge" id="aiBadgeBal">🔗 全部汇总</span>
+                    </div>
+                    <div class="ai-number" id="aiNumber">¥217.40</div>
+                    <div class="ai-foot">
+                      <span id="aiSubBal">今日消耗 -¥8.50</span>
+                      <span class="ai-delta" id="aiDelta">-3.8%</span>
+                    </div>
+                  </div>
+
+                  <div class="tile t-ai-heat" id="tileAiHeat">
+                    <div class="ai-head">
+                      <span class="ai-title">🟩 AI 活跃热力图</span>
+                      <span class="ai-badge" id="aiBadgeHeat">🔗 全部汇总 · 24周</span>
+                    </div>
+                    <canvas id="heatCanvas" width="760" height="224"></canvas>
+                    <div class="ai-foot">
+                      <span id="aiHeatMeta">连续活跃 18 天 · 累计 142 天</span>
+                      <span>点击卡片联动切换</span>
+                    </div>
+                  </div>
+
+                  <div class="tile t-ai-chart" id="tileAiChart">
+                    <div class="ai-head">
+                      <span class="ai-title">📈 AI 用量曲线（14天趋势）</span>
+                      <span class="ai-badge" id="aiBadgeChart">🔗 全部汇总</span>
+                    </div>
+                    <canvas id="chartCanvas" width="1180" height="116"></canvas>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Fullscreen Flip Clock Overlay -->
+              <div class="flip-overlay" id="flipOverlay">
+                <div class="flip-row">
+                  <div class="flip-card" id="flipH">11</div>
+                  <div class="flip-colon">:</div>
+                  <div class="flip-card" id="flipM">48</div>
+                </div>
+                <div class="flip-meta">12月2日 星期三 · 点击任意位置返回仪表盘</div>
+              </div>
+
+              <!-- Virtual Finger Touch Indicator -->
+              <div class="touch-cursor" id="touchCursor"></div>
+            </div>
+          </div>
+
+          <!-- LX04 Bottom Speaker Grille -->
+          <div class="grille">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 2 Floating Feature Callouts -->
+      <div class="callouts">
+        <div class="callout-card" id="coVol">
+          <h4>🎚️ Wake Slider 物理阻尼音量</h4>
+          <p>60fps 弹簧波浪刻度动画与触感反馈，竖向/横向卡片自动适配。</p>
+        </div>
+        <div class="callout-card" id="coRings">
+          <h4>💻 MagicUI 环形硬件监控</h4>
+          <p>实时追踪 Windows CPU / 内存 / GPU / 磁盘，免装驱动一目了然。</p>
+        </div>
+        <div class="callout-card" id="coMedia">
+          <h4>🎵 自适应影音 & 像素天气</h4>
+          <p>自动同步封面、歌词与播放进度，搭配高对比像素多日天气卡。</p>
+        </div>
+      </div>
+
+      <!-- Scene 4 Spec Badges -->
+      <div class="spec-strip">
+        <div class="spec-pill">⚡ <b>76 KB</b> 纯原生 APK</div>
+        <div class="spec-pill">🧩 <b>18 种</b> 6×3 / 4×2 自由尺寸</div>
+        <div class="spec-pill">📺 内置 <b>scrcpy</b> 投屏反控</div>
+        <div class="spec-pill">🔒 <b>100% 本地</b> 配置与密钥</div>
+      </div>
+
+      <!-- Scene 5 Outro -->
+      <div class="outro">
+        <div class="outro-logo">D</div>
+        <h1>DroidDeck-LX04</h1>
+        <p>小爱触屏音箱 LX04 专属桌面副屏、宏控制台与 AI 用量看板</p>
+        <div class="outro-tags">
+          <span>Bento 自由排版</span>
+          <span>多平台 AI 余额联动</span>
+          <span>硬件环形监控</span>
+          <span>Wake Slider 音量</span>
+          <span>全屏翻页时钟</span>
+          <span>scrcpy 无线投屏</span>
+        </div>
+        <div class="outro-cta">⭐ 开源免费 · MIT License · 开箱即用</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Playback & Recording Controls -->
+  <div class="controls" id="controls">
+    <button class="ctrl-btn primary" id="btnPlay">⏸ 暂停</button>
+    <button class="ctrl-btn" id="btnReplay">↺ 重播</button>
+    <div class="prog-wrap" id="progWrap"><div class="prog-bar" id="progBar"></div></div>
+    <div class="time-lbl" id="timeLbl">00.0 / 26.0s</div>
+    <button class="ctrl-btn" id="btnClean" title="按 H 键可随时恢复控制栏">✨ 纯净模式 (H)</button>
+    <button class="ctrl-btn rec" id="btnRecord">⏺ 一键录屏导出</button>
+  </div>
+  <div class="clean-hint">按 H 键显示控制栏</div>
+
+<script>
+(() => {
+  // ===== Responsive 1280x720 Stage Fit =====
+  const stage = document.getElementById("stage");
+  function fitStage() {
+    const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `scale(${s})`;
+  }
+  window.addEventListener("resize", fitStage);
+  fitStage();
+
+  // ===== Wake Slider 60fps Canvas =====
+  const wakeCanvas = document.getElementById("wakeCanvas");
+  const wCtx = wakeCanvas.getContext("2d");
+  const volPctEl = document.getElementById("volPct");
+  let volVal = 0.62;
+  let volTarget = 0.62;
+  let volWavePhase = 0;
+
+  function drawWakeSlider() {
+    const W = wakeCanvas.width, H = wakeCanvas.height;
+    wCtx.clearRect(0, 0, W, H);
+    volVal += (volTarget - volVal) * 0.12;
+    volWavePhase += 0.14;
+    volPctEl.textContent = Math.round(volVal * 100) + "%";
+
+    const ticks = 22;
+    const padY = 10;
+    const step = (H - padY * 2) / (ticks - 1);
+    const activeIdx = Math.round((1 - volVal) * (ticks - 1));
+
+    for (let i = 0; i < ticks; i++) {
+      const y = padY + i * step;
+      const dist = Math.abs(i - activeIdx);
+      const isFilled = i >= activeIdx;
+      const wake = Math.exp(-dist * dist / 7.5);
+      const barW = 46 + wake * 52 + (dist === 0 ? Math.sin(volWavePhase) * 4 : 0);
+      const barH = dist === 0 ? 6.5 : (3.6 + wake * 2.2);
+      const x = (W - barW) / 2;
+
+      if (dist === 0) {
+        wCtx.fillStyle = "#ffffff";
+        wCtx.shadowColor = "#38bdf8";
+        wCtx.shadowBlur = 14;
+      } else if (isFilled) {
+        wCtx.fillStyle = `rgba(56, 189, 248, ${0.42 + wake * 0.52})`;
+        wCtx.shadowBlur = 0;
+      } else {
+        wCtx.fillStyle = `rgba(148, 163, 184, ${0.18 + wake * 0.2})`;
+        wCtx.shadowBlur = 0;
+      }
+      wCtx.beginPath();
+      wCtx.roundRect(x, y - barH / 2, barW, barH, barH / 2);
+      wCtx.fill();
+    }
+    wCtx.shadowBlur = 0;
+  }
+
+  // ===== AI Providers Data (Demo Only, Zero Personal Info) =====
+  const PROVIDERS = [
+    {
+      name: "全部汇总",
+      prefix: "¥", value: 217.40, suffix: "", decimals: 2,
+      sub: "今日消耗 -¥8.50", delta: "4 个平台在线",
+      heatMeta: "连续活跃 18 天 · 累计 142 天",
+      color: "#38bdf8", heatHue: [16, 185, 129],
+      series: [5.2, 7.8, 6.4, 9.1, 11.5, 8.2, 12.6, 10.4, 9.8, 14.2, 11.0, 8.9, 10.6, 8.5],
+      seed: 11
+    },
+    {
+      name: "DeepSeek",
+      prefix: "¥", value: 128.60, suffix: "", decimals: 2,
+      sub: "今日消耗 -¥4.20", delta: "深度推理主力",
+      heatMeta: "DeepSeek · 连续活跃 14 天",
+      color: "#60a5fa", heatHue: [59, 130, 246],
+      series: [2.1, 4.5, 3.8, 5.2, 6.8, 4.1, 7.9, 6.2, 5.5, 8.4, 6.0, 4.9, 5.8, 4.2],
+      seed: 29
+    },
+    {
+      name: "WorkBuddy",
+      prefix: "$", value: 42.80, suffix: "", decimals: 2,
+      sub: "今日消耗 -$1.65", delta: "Agent 自动化",
+      heatMeta: "WorkBuddy · 连续活跃 9 天",
+      color: "#a78bfa", heatHue: [139, 92, 246],
+      series: [0.8, 1.2, 1.9, 1.4, 2.6, 2.2, 1.8, 2.9, 2.1, 3.2, 2.4, 1.9, 2.3, 1.65],
+      seed: 47
+    },
+    {
+      name: "Qoder",
+      prefix: "", value: 8640, suffix: " 积分", decimals: 0,
+      sub: "今日消耗 -320 积分", delta: "编码加速",
+      heatMeta: "Qoder · 连续活跃 12 天",
+      color: "#34d399", heatHue: [16, 185, 129],
+      series: [180, 260, 140, 310, 420, 290, 510, 380, 240, 460, 390, 280, 350, 320],
+      seed: 73
+    }
+  ];
+
+  let curProvIdx = 0;
+  let dispVal = PROVIDERS[0].value;
+  let targetVal = PROVIDERS[0].value;
+  let dispSeries = [...PROVIDERS[0].series];
+  let targetSeries = [...PROVIDERS[0].series];
+
+  const aiNumberEl = document.getElementById("aiNumber");
+  const aiBadgeBal = document.getElementById("aiBadgeBal");
+  const aiBadgeHeat = document.getElementById("aiBadgeHeat");
+  const aiBadgeChart = document.getElementById("aiBadgeChart");
+  const aiSubBal = document.getElementById("aiSubBal");
+  const aiDelta = document.getElementById("aiDelta");
+  const aiHeatMeta = document.getElementById("aiHeatMeta");
+
+  function setProvider(idx, animatePulse = true) {
+    curProvIdx = idx % PROVIDERS.length;
+    const p = PROVIDERS[curProvIdx];
+    targetVal = p.value;
+    targetSeries = [...p.series];
+    aiBadgeBal.textContent = `🔗 ${p.name}`;
+    aiBadgeHeat.textContent = `🔗 ${p.name} · 24周`;
+    aiBadgeChart.textContent = `🔗 ${p.name}`;
+    aiSubBal.textContent = p.sub;
+    aiDelta.textContent = p.delta;
+    aiHeatMeta.textContent = p.heatMeta;
+
+    if (animatePulse) {
+      ["tileAiBal", "tileAiHeat", "tileAiChart"].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.remove("tap-pulse");
+        void el.offsetWidth;
+        el.classList.add("tap-pulse");
+      });
+    }
+    drawHeatmap(p);
+  }
+
+  // ===== 24-Week Activity Heatmap Canvas =====
+  const heatCanvas = document.getElementById("heatCanvas");
+  const hCtx = heatCanvas.getContext("2d");
+  function drawHeatmap(p) {
+    const W = heatCanvas.width, H = heatCanvas.height;
+    hCtx.clearRect(0, 0, W, H);
+    const cols = 24, rows = 7;
+    const gap = 6;
+    const cellW = (W - gap * (cols - 1)) / cols;
+    const cellH = (H - gap * (rows - 1)) / rows;
+    const sz = Math.min(cellW, cellH);
+    const offX = (W - (sz * cols + gap * (cols - 1))) / 2;
+    const offY = (H - (sz * rows + gap * (rows - 1))) / 2;
+    const [r, g, b] = p.heatHue;
+
+    for (let c = 0; c < cols; c++) {
+      for (let rw = 0; rw < rows; rw++) {
+        const hash = Math.abs(Math.sin((c * 13 + rw * 7 + p.seed) * 1.73));
+        const recency = c > 16 ? 0.22 : 0;
+        const v = hash + recency;
+        let alpha = 0.08;
+        if (v > 0.88) alpha = 0.95;
+        else if (v > 0.68) alpha = 0.68;
+        else if (v > 0.45) alpha = 0.42;
+        else if (v > 0.28) alpha = 0.22;
+
+        hCtx.fillStyle = alpha <= 0.1 ? "rgba(255,255,255,0.06)" : `rgba(${r},${g},${b},${alpha})`;
+        hCtx.beginPath();
+        hCtx.roundRect(offX + c * (sz + gap), offY + rw * (sz + gap), sz, sz, 5);
+        hCtx.fill();
+      }
+    }
+  }
+
+  // ===== 14-Day Tremor Curve Canvas =====
+  const chartCanvas = document.getElementById("chartCanvas");
+  const cCtx = chartCanvas.getContext("2d");
+  function drawChart() {
+    const p = PROVIDERS[curProvIdx];
+    for (let i = 0; i < dispSeries.length; i++) {
+      dispSeries[i] += (targetSeries[i] - dispSeries[i]) * 0.14;
+    }
+    const W = chartCanvas.width, H = chartCanvas.height;
+    cCtx.clearRect(0, 0, W, H);
+    const maxV = Math.max(...dispSeries, 1) * 1.15;
+    const padX = 12, padTop = 10, padBot = 12;
+    const pts = dispSeries.map((v, i) => ({
+      x: padX + (i / (dispSeries.length - 1)) * (W - padX * 2),
+      y: padTop + (1 - v / maxV) * (H - padTop - padBot)
+    }));
+
+    // Gradient Fill
+    const grad = cCtx.createLinearGradient(0, padTop, 0, H);
+    grad.addColorStop(0, p.color + "55");
+    grad.addColorStop(1, p.color + "00");
+    cCtx.beginPath();
+    cCtx.moveTo(pts[0].x, H - padBot);
+    cCtx.lineTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) / 2;
+      const my = (pts[i].y + pts[i + 1].y) / 2;
+      cCtx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+    }
+    cCtx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    cCtx.lineTo(pts[pts.length - 1].x, H - padBot);
+    cCtx.closePath();
+    cCtx.fillStyle = grad;
+    cCtx.fill();
+
+    // Smooth Line
+    cCtx.beginPath();
+    cCtx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) / 2;
+      const my = (pts[i].y + pts[i + 1].y) / 2;
+      cCtx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+    }
+    cCtx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    cCtx.strokeStyle = p.color;
+    cCtx.lineWidth = 4;
+    cCtx.lineCap = "round";
+    cCtx.stroke();
+
+    // End Glow Dot
+    const last = pts[pts.length - 1];
+    cCtx.beginPath();
+    cCtx.arc(last.x, last.y, 6, 0, Math.PI * 2);
+    cCtx.fillStyle = "#fff";
+    cCtx.shadowColor = p.color;
+    cCtx.shadowBlur = 12;
+    cCtx.fill();
+    cCtx.shadowBlur = 0;
+  }
+
+  // ===== NumberFlow Smooth Counter =====
+  function updateNumberFlow() {
+    const p = PROVIDERS[curProvIdx];
+    dispVal += (targetVal - dispVal) * 0.16;
+    if (Math.abs(targetVal - dispVal) < 0.05) dispVal = targetVal;
+    const formatted = p.decimals > 0
+      ? dispVal.toFixed(p.decimals)
+      : Math.round(dispVal).toLocaleString("en-US");
+    aiNumberEl.textContent = `${p.prefix}${formatted}${p.suffix}`;
+  }
+
+  // ===== System Rings Updater =====
+  function setRings(cpu, ram, gpu) {
+    const C = 106.8;
+    document.getElementById("ringCpu").style.strokeDashoffset = C * (1 - cpu / 100);
+    document.getElementById("ringRam").style.strokeDashoffset = C * (1 - ram / 100);
+    document.getElementById("ringGpu").style.strokeDashoffset = C * (1 - gpu / 100);
+    document.getElementById("valCpu").textContent = cpu + "%";
+    document.getElementById("valRam").textContent = ram + "%";
+    document.getElementById("valGpu").textContent = gpu + "%";
+  }
+
+  // ===== Director Timeline (26.0s Loop) =====
+  const TOTAL = 26.0;
+  let t = 0;
+  let playing = true;
+  let lastTs = performance.now();
+  let fired = new Set();
+
+  const kickerTxt = document.getElementById("kickerTxt");
+  const titleTxt = document.getElementById("titleTxt");
+  const subTxt = document.getElementById("subTxt");
+  const pagesTrack = document.getElementById("pagesTrack");
+  const screenPageLbl = document.getElementById("screenPageLbl");
+  const flipOverlay = document.getElementById("flipOverlay");
+  const touchCursor = document.getElementById("touchCursor");
+  const progBar = document.getElementById("progBar");
+  const timeLbl = document.getElementById("timeLbl");
+
+  const lyrics = [
+    "晚风掠过屏幕的光...",
+    "节奏在指尖轻轻跳动...",
+    "每一次轻触都有回响...",
+    "桌面从此不再单调..."
+  ];
+
+  function clearHighlights() {
+    document.querySelectorAll(".tile.highlight").forEach(el => el.classList.remove("highlight"));
+    document.querySelectorAll(".callout-card.active").forEach(el => el.classList.remove("active"));
+  }
+
+  function showCursor(xPct, yPct, press = false) {
+    touchCursor.style.left = xPct + "%";
+    touchCursor.style.top = yPct + "%";
+    touchCursor.classList.add("visible");
+    if (press) {
+      touchCursor.classList.add("pressing");
+      setTimeout(() => touchCursor.classList.remove("pressing"), 240);
+    }
+  }
+  function hideCursor() { touchCursor.classList.remove("visible", "pressing"); }
+
+  function triggerOnce(key, fn) {
+    if (!fired.has(key)) { fired.add(key); fn(); }
+  }
+
+  function applyTimeline(sec) {
+    // Lyric rotation
+    document.getElementById("lyricLine").textContent = lyrics[Math.floor(sec / 2.8) % lyrics.length];
+
+    if (sec < 4.8) {
+      // SCENE 1: Hero Reveal
+      triggerOnce("s1", () => {
+        document.body.dataset.scene = "1";
+        kickerTxt.textContent = "DROIDDECK-LX04 · 小爱触屏音箱专版";
+        titleTxt.textContent = "把闲置 LX04，变成全能桌面副屏";
+        subTxt.textContent = "76 KB 纯原生 Java 客户端 · 60fps 丝滑动画 · Wi-Fi / USB 零延迟直连";
+        pagesTrack.classList.remove("show-ai");
+        screenPageLbl.textContent = "我的电脑 · 主仪表盘 (1/3)";
+        flipOverlay.classList.remove("show");
+        clearHighlights();
+        hideCursor();
+        volTarget = 0.58;
+        setRings(24, 51, 32);
+      });
+    } else if (sec < 11.2) {
+      // SCENE 2: Cards & Physics Showcase
+      triggerOnce("s2", () => {
+        document.body.dataset.scene = "2";
+        kickerTxt.textContent = "BENTO CARDS · 卡片与物理动效";
+        titleTxt.textContent = "每一张卡片，都为 4 英寸触屏精雕细琢";
+        subTxt.textContent = "物理阻尼音量滑块 · 环形硬件监控 · 像素风天气 · 自适应影音歌词";
+      });
+      if (sec >= 5.0 && sec < 7.2) {
+        triggerOnce("s2_vol", () => {
+          clearHighlights();
+          document.getElementById("tileVol").classList.add("highlight");
+          document.getElementById("coVol").classList.add("active");
+          showCursor(41, 68, true);
+          volTarget = 0.86;
+        });
+        if (sec > 6.1) triggerOnce("s2_vol2", () => { showCursor(41, 44, true); volTarget = 0.38; });
+      } else if (sec >= 7.2 && sec < 9.2) {
+        triggerOnce("s2_rings", () => {
+          clearHighlights();
+          document.getElementById("tileRings").classList.add("highlight");
+          document.getElementById("coRings").classList.add("active");
+          hideCursor();
+          setRings(46, 63, 72);
+        });
+      } else if (sec >= 9.2) {
+        triggerOnce("s2_media", () => {
+          clearHighlights();
+          document.getElementById("tileMedia").classList.add("highlight");
+          document.getElementById("tileWeather").classList.add("highlight");
+          document.getElementById("coMedia").classList.add("active");
+          setRings(29, 55, 38);
+          volTarget = 0.64;
+        });
+      }
+    } else if (sec < 18.2) {
+      // SCENE 3: AI Agent Balance & Linked Switching
+      triggerOnce("s3", () => {
+        document.body.dataset.scene = "3";
+        clearHighlights();
+        kickerTxt.textContent = "AI AGENT DASHBOARD · 内置默认页面";
+        titleTxt.textContent = "多平台 AI 余额，一触三卡联动切换";
+        subTxt.textContent = "内置 DeepSeek / WorkBuddy / Qoder / ZCode / OpenRouter · 余额 + 热力图 + 14天曲线";
+        pagesTrack.classList.add("show-ai");
+        screenPageLbl.textContent = "我的电脑 · AI用量 (3/3)";
+        setProvider(0, false);
+      });
+      if (sec >= 12.6) triggerOnce("s3_p1", () => { showCursor(18, 42, true); setProvider(1, true); });
+      if (sec >= 14.5) triggerOnce("s3_p2", () => { showCursor(18, 42, true); setProvider(2, true); });
+      if (sec >= 16.4) triggerOnce("s3_p3", () => { showCursor(18, 42, true); setProvider(3, true); });
+    } else if (sec < 22.2) {
+      // SCENE 4: Flip Clock & Specs
+      triggerOnce("s4", () => {
+        document.body.dataset.scene = "4";
+        kickerTxt.textContent = "IMMERSIVE CLOCK & STUDIO · 极简专注与投屏";
+        titleTxt.textContent = "轻触时钟秒进全屏翻页，内置 scrcpy 一键投屏";
+        subTxt.textContent = "支持 18 种快捷尺寸 · 软件自动切页 · 所有数据 100% 仅存本地";
+        pagesTrack.classList.remove("show-ai");
+        screenPageLbl.textContent = "我的电脑 · 主仪表盘 (1/3)";
+        showCursor(50, 26, true);
+      });
+      if (sec >= 18.7) triggerOnce("s4_flip", () => {
+        hideCursor();
+        flipOverlay.classList.add("show");
+        const fm = document.getElementById("flipM");
+        fm.textContent = "48";
+      });
+      if (sec >= 20.1) triggerOnce("s4_tick", () => {
+        const fm = document.getElementById("flipM");
+        fm.classList.remove("flipping");
+        void fm.offsetWidth;
+        fm.classList.add("flipping");
+        fm.textContent = "49";
+        document.getElementById("miniClock").textContent = "11:49";
+      });
+    } else {
+      // SCENE 5: Outro
+      triggerOnce("s5", () => {
+        document.body.dataset.scene = "5";
+        hideCursor();
+      });
+    }
+  }
+
+  function resetTimeline(toSec = 0) {
+    t = toSec;
+    fired.clear();
+    applyTimeline(t);
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (playing) {
+      t += dt;
+      if (t >= TOTAL) {
+        t = 0;
+        fired.clear();
+      }
+      applyTimeline(t);
+    }
+    drawWakeSlider();
+    updateNumberFlow();
+    drawChart();
+    progBar.style.width = ((t / TOTAL) * 100).toFixed(2) + "%";
+    timeLbl.textContent = `${t.toFixed(1).padStart(4, "0")} / ${TOTAL.toFixed(1)}s`;
+    requestAnimationFrame(loop);
+  }
+
+  // Initial Draw
+  setProvider(0, false);
+  applyTimeline(0);
+  requestAnimationFrame(loop);
+
+  // ===== Controls & Recording =====
+  const btnPlay = document.getElementById("btnPlay");
+  btnPlay.onclick = () => {
+    playing = !playing;
+    btnPlay.textContent = playing ? "⏸ 暂停" : "▶ 播放";
+  };
+  document.getElementById("btnReplay").onclick = () => {
+    playing = true;
+    btnPlay.textContent = "⏸ 暂停";
+    resetTimeline(0);
+  };
+  document.getElementById("progWrap").onclick = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    resetTimeline(ratio * TOTAL);
+  };
+
+  function toggleClean() { document.body.classList.toggle("clean-mode"); }
+  document.getElementById("btnClean").onclick = toggleClean;
+  window.addEventListener("keydown", (e) => {
+    if (e.key.toLowerCase() === "h") toggleClean();
+    if (e.code === "Space") { e.preventDefault(); btnPlay.click(); }
+  });
+
+  // One-click Browser Tab Recording (.webm 60fps)
+  const btnRecord = document.getElementById("btnRecord");
+  let recorder = null;
+  btnRecord.onclick = async () => {
+    if (recorder && recorder.state === "recording") {
+      recorder.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 60 },
+        audio: false,
+        preferCurrentTab: true
+      });
+      const chunks = [];
+      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9" : "video/webm";
+      recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000 });
+      recorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach(tr => tr.stop());
+        document.body.classList.remove("clean-mode");
+        btnRecord.textContent = "⏺ 一键录屏导出";
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "DroidDeck-LX04-Promo.webm";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      };
+      // Enter clean mode & start from 0s
+      document.body.classList.add("clean-mode");
+      resetTimeline(0);
+      playing = true;
+      btnPlay.textContent = "⏸ 暂停";
+      recorder.start();
+      btnRecord.textContent = "⏹ 停止录制";
+      // Auto-stop right after 1 full 26s loop
+      setTimeout(() => {
+        if (recorder && recorder.state === "recording") recorder.stop();
+      }, (TOTAL + 0.3) * 1000);
+    } catch (err) {
+      document.body.classList.remove("clean-mode");
+    }
+  };
+})();
+</script>
+</body>
+</html>
