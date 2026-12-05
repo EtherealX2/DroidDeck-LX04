@@ -3,10 +3,10 @@
 > **让吃灰的小爱触屏音箱（LX04）满血重生 —— 化身 60fps 桌面副屏、Macro Deck 宏控制台、PC 硬件监控仪、多平台 AI 余额看板与无线投屏终端。**
 
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20%2B%20XiaoAI%20LX04-0A84FF?style=flat-square)](#)
-[![Android](https://img.shields.io/badge/Android-8.0%2B%20(76KB%20Native%20APK)-34C759?style=flat-square)](#)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20(84KB%20Native%20APK)-34C759?style=flat-square)](#)
 [![License](https://img.shields.io/badge/License-MIT-F59E0B?style=flat-square)](LICENSE)
 
-`DroidDeck-LX04` 是 **DroidDeck** 针对 **小米小爱触屏音箱（LX04，4 英寸 `800×480` 横屏）** 深度定制的专属版本：PC 端可视化控制台内置 **LX04 拟真壳体预览**，音箱端为 **76 KB 纯原生 Java APK**（零 WebView、极低内存占用、60fps 丝滑动画），开箱即用。
+`DroidDeck-LX04` 是 **DroidDeck** 针对 **小米小爱触屏音箱（LX04，4 英寸 `800×480` 横屏）** 深度定制的专属版本：PC 端可视化控制台内置 **LX04 拟真壳体预览**，音箱端为 **84 KB 纯原生 Java APK**（零 WebView、极低内存占用、60fps 丝滑动画），开箱即用。
 
 > [!IMPORTANT]
 > - **适用前提**：该应用仅适用于**已完成刷机**（已开启 ADB 调试并支持安装第三方 APK）的小米小爱触屏音箱 LX04；未刷机的原厂官方固件无法直接安装，请先自行完成刷机后再使用本项目。
@@ -105,14 +105,15 @@
 
 ## ✨ 核心特性
 
-- **⚡ 极致轻量（APK 仅 76 KB！）**：专为 LX04 仅有 512MB 运存与有限存储的硬件环境打造——**零 WebView、零 Flutter/React Native 框架、零第三方重型 SDK**，全手写纯原生 Java + Canvas 自绘动效；安装不到 1 秒、长期常驻几乎不吃内存，老硬件也能稳跑 60fps 丝滑动画。
+- **⚡ 极致轻量（APK 仅 84 KB！）**：专为 LX04 仅有 512MB 运存与有限存储的硬件环境打造——**零 WebView、零 Flutter/React Native 框架、零第三方重型 SDK**，全手写纯原生 Java + Canvas 自绘动效；安装不到 1 秒、长期常驻几乎不吃内存，老硬件也能稳跑 60fps 丝滑动画。
+- **🔔 Windows 原生消息通知推送 & 灵动岛胶囊**：免管理员权限实时同步电脑上的 **微信 / QQ / 飞书 / 钉钉 / 浏览器** 系统通知到 LX04 顶部弹窗，采用 **Liquid Glass 液态玻璃 + 顶部胶囊灵动展开** 动效，支持隐私保护模式与屏蔽词过滤；所有操作反馈同步升级为顶部悬浮 **灵动岛小胶囊**。
 - **🎨 Bento 仪表盘自由排版**：内置 `主仪表盘`、`效率与媒体`、`AI用量` 三个默认页面，支持 `6×3` 与 `4×2` 网格自由切换、长按拖拽排序、双击/按钮重命名页面，支持 18 种快捷尺寸（`1×1` ~ `6×3`）。
 - **🤖 多平台 AI Agent 余额与用量看板**：
   - 内置 **WorkBuddy、Qoder、ZCode、DeepSeek、OpenRouter、SiliconFlow、Moonshot、OneAPI/NewAPI、自定义接口**；
   - 独立拆分为 **数字余额卡（NumberFlow 滚动动画）**、**24 周活跃热力图**、**14 天消耗趋势曲线** 与 **全景看板**；
   - 支持 **多卡联动切换（`🔗`）** 与 **独立切换**，支持 `CNY (¥)` / `USD ($)` / `PTS (积分)` 与自定义换算汇率，内置演示模式可零配置体验。
 - **💻 PC 实时硬件监控**：支持 **环形仪表盘（CPU / 内存 / GPU / 电池 / 磁盘）** 与实时波形曲线，免安装额外驱动即可监控 Windows PC 状态。
-- **🎵 自适应影音与同步歌词**：自动接管 Windows 正在播放的音乐/视频（网易云、QQ 音乐、Spotify、B 站等），显示封面、进度条与同步歌词，一键切歌/播放暂停。
+- **🎵 自适应影音与同步歌词（全屏游戏可用）**：自动接管 Windows 正在播放的音乐/视频（网易云、QQ 音乐、Spotify、B 站等），显示封面、进度条与同步歌词；切歌/暂停与静音采用 **WinRT SMTC + CoreAudio 底层直控**，全屏打游戏时也能丝滑操控不失效。
 - **🎚️ 物理阻尼音量滑块（Wake Slider）**：无滑块刻度条设计，支持 60fps 弹簧波浪物理动画与震动反馈，竖向/横向卡片自动适配。
 - **🌤️ 像素风实时天气 & 翻页时钟 & 番茄专注**：多日预报像素天气卡、点击时钟直达全屏翻页时钟、桌面番茄钟。
 - **🚀 Macro Deck 宏按键 & 软件自动切页**：一键提取本地软件图标、支持快捷键组合/打开网页/启动软件/系统控制，支持按当前前台窗口自动切换对应页面。
@@ -200,7 +201,8 @@ DroidDeck-LX04/
 │   ├── config_store.py       # 默认页面（主仪表盘 / 效率与媒体 / AI用量）与配置持久化
 │   ├── agent_tracker.py      # 多平台 AI API 余额查询、历史消耗与热力图统计
 │   ├── monitor.py            # Windows CPU / 内存 / GPU / 电池 / 磁盘监控
-│   ├── media_tracker.py      # WinRT 媒体会话抓取与封面/歌词同步
+│   ├── media_tracker.py      # WinRT 媒体会话抓取、SMTC 直控与封面/歌词同步
+│   ├── notification_tracker.py # Windows 原生通知免权监听、品牌配色与过滤
 │   ├── weather_tracker.py    # 实时天气与多日预报抓取
 │   ├── window_watcher.py     # 前台软件监控与自动切页
 │   ├── scrcpy_manager.py     # ADB 设备管理与 scrcpy 有线/无线投屏控制
@@ -211,6 +213,19 @@ DroidDeck-LX04/
 ├── LICENSE                   # MIT 开源协议
 └── README.md
 ```
+
+---
+
+## 📝 更新日志
+
+### v1.1.0
+- **新增** Windows 原生消息通知推送（微信 / QQ / 飞书 / 钉钉等），支持隐私保护模式、停留时长、应用过滤与一键测试；
+- **升级** 通知弹窗为 **Liquid Glass 液态玻璃 + 顶部胶囊灵动展开** 动效，操作反馈升级为 **灵动岛小胶囊**；
+- **修复** 全屏游戏下媒体播放/暂停、上下曲与静音失效问题（改为 WinRT SMTC + CoreAudio 底层直控）；
+- **优化** 补全服务端实时指标广播机制，提升稳定性。
+
+### v1.0.0
+- 首个 LX04 专版正式发布：内置 `主仪表盘` / `效率与媒体` / `AI用量` 三大默认模板、多平台 AI 余额三卡联动、三套听歌皮肤、Wake 音量滑块、环形硬件监控与 scrcpy 一键投屏。
 
 ---
 

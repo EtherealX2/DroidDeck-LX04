@@ -15,6 +15,7 @@ android/build/
 # Binaries & Packaged Release Artifacts (upload to GitHub Releases instead)
 dist/
 release/
+posters/
 pc/tools/
 *.apk
 *.exe

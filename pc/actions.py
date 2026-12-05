@@ -159,6 +159,29 @@ def set_system_volume(level: int) -> Tuple[bool, int]:
         return False, clamped
 
 
+def toggle_system_mute() -> Tuple[bool, bool]:
+    """Toggle Windows master mute directly via pycaw CoreAudio (immune to fullscreen game keyboard hooks)."""
+    try:
+        import comtypes
+        from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
+
+        comtypes.CoInitialize()
+        try:
+            devices = AudioUtilities.GetSpeakers()
+            if hasattr(devices, "EndpointVolume"):
+                volume = devices.EndpointVolume
+            else:
+                interface = devices.Activate(IAudioEndpointVolume._iid_, comtypes.CLSCTX_ALL, None)
+                volume = ctypes.cast(interface, ctypes.POINTER(IAudioEndpointVolume))
+            next_mute = 0 if volume.GetMute() else 1
+            volume.SetMute(next_mute, None)
+            return True, bool(next_mute)
+        finally:
+            comtypes.CoUninitialize()
+    except Exception:
+        return False, False
+
+
 def _send_vk(vk: int, key_up: bool = False) -> None:
     flags = KEYEVENTF_KEYUP if key_up else 0
     if vk in EXTENDED_VKS:
@@ -381,7 +404,18 @@ def execute_action(action: Dict[str, str]) -> Tuple[bool, str]:
             return True, f"已发送快捷键: {value}"
 
         if kind == "media":
-            vk_name = MEDIA_ALIASES.get(value.lower())
+            low_v = value.lower()
+            if low_v == "mute":
+                ok_m, muted_now = toggle_system_mute()
+                if ok_m:
+                    return True, "已静音" if muted_now else "已取消静音"
+            elif low_v in ("vol_up", "vol_down"):
+                cur_v, _ = get_system_volume()
+                nxt_v = max(0, min(100, cur_v + (5 if low_v == "vol_up" else -5)))
+                ok_v, actual_v = set_system_volume(nxt_v)
+                if ok_v:
+                    return True, f"音量 {actual_v}%"
+            vk_name = MEDIA_ALIASES.get(low_v)
             if not vk_name:
                 return False, f"未知媒体指令: {value}"
             press_hotkey(vk_name)

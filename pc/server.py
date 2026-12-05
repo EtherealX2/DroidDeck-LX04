@@ -19,6 +19,7 @@ from icon_helper import (
 )
 from media_tracker import MediaTracker
 from monitor import SystemMonitor
+from notification_tracker import WindowsNotificationTracker
 from scrcpy_manager import ScrcpyManager
 from weather_tracker import WeatherTracker, detect_location_sync, fetch_weather_by_coords, fetch_weather_sync
 from window_watcher import get_foreground_app, list_installed_apps, list_running_gui_apps
@@ -108,6 +109,7 @@ class DeckServer:
         self.media.offset_sec = float(store.data.get("server", {}).get("lyric_offset", 0.55))
         self.weather = WeatherTracker(store.data.get("server", {}).get("weather_city", "北京"))
         self.agents = AgentBalanceTracker(store)
+        self.notifications = WindowsNotificationTracker()
         self._pomo_total: int = 1500
         self._pomo_rem: float = 1500.0
         self._pomo_running: bool = False
@@ -122,6 +124,7 @@ class DeckServer:
         self._metrics_task: asyncio.Task | None = None
         self._lyric_task: asyncio.Task | None = None
         self._window_task: asyncio.Task | None = None
+        self._notif_task: asyncio.Task | None = None
         self._last_fg_app: str = ""
         self._last_fg_title: str = ""
         self._last_auto_page_id: str = ""
@@ -137,6 +140,8 @@ class DeckServer:
         self.app.router.add_put("/api/config", self._handle_put_config)
         self.app.router.add_post("/api/agents/refresh", self._handle_agents_refresh)
         self.app.router.add_post("/api/agents/demo", self._handle_agents_demo)
+        self.app.router.add_get("/api/notifications/recent", self._handle_notifications_recent)
+        self.app.router.add_post("/api/notifications/test", self._handle_notifications_test)
         self.app.router.add_get("/api/metrics", self._handle_metrics)
         self.app.router.add_get("/api/media/cover", self._handle_media_cover)
         self.app.router.add_post("/api/media/force-lyrics", self._handle_force_lyrics)
@@ -565,6 +570,16 @@ class DeckServer:
                                         "pageId": act.get("value", ""),
                                     }
                                 )
+                            elif akind == "media":
+                                ok, text = await self._exec_media_cmd(act.get("value", ""))
+                                await ws.send_json(
+                                    {
+                                        "type": "ack",
+                                        "buttonId": btn_id,
+                                        "ok": ok,
+                                        "message": text,
+                                    }
+                                )
                             else:
                                 ok, text = execute_action(act)
                                 await ws.send_json(
@@ -577,8 +592,8 @@ class DeckServer:
                                 )
                     elif mtype == "media_cmd":
                         cmd = (payload.get("cmd") or "").strip()
-                        if cmd in ("prev", "play_pause", "next", "mute"):
-                            ok, text = execute_action({"kind": "media", "value": cmd})
+                        if cmd in ("prev", "play_pause", "next", "mute", "stop"):
+                            ok, text = await self._exec_media_cmd(cmd)
                             await ws.send_json({"type": "ack", "ok": ok, "message": text})
                         elif cmd == "seek_back":
                             ok, text = execute_action({"kind": "hotkey", "value": "left"})
@@ -662,6 +677,15 @@ class DeckServer:
             self.client_info.pop(ws, None)
         return ws
 
+    async def _exec_media_cmd(self, cmd: str):
+        """Prefer WinRT SMTC direct session control (works inside fullscreen/admin games), fallback to SendInput/pycaw."""
+        c = (cmd or "").strip().lower()
+        if c in ("play_pause", "next", "prev", "stop"):
+            ok, msg = await self.media.control_session(c)
+            if ok:
+                return True, msg
+        return execute_action({"kind": "media", "value": cmd})
+
     async def broadcast(self, payload: Dict[str, Any]) -> None:
         if not self.clients:
             return
@@ -674,6 +698,11 @@ class DeckServer:
         for ws in dead:
             self.clients.discard(ws)
             self.client_info.pop(ws, None)
+
+    async def _broadcast_metrics(self) -> None:
+        if not self.clients:
+            return
+        await self.broadcast({"type": "metrics", "metrics": self._full_metrics()})
 
     async def _metrics_loop(self) -> None:
         while True:
@@ -787,6 +816,26 @@ class DeckServer:
                 pass
             await asyncio.sleep(0.45)
 
+    async def _handle_notifications_recent(self, request: web.Request) -> web.Response:
+        return web.json_response({"ok": True, "recent": self.notifications.recent})
+
+    async def _handle_notifications_test(self, request: web.Request) -> web.Response:
+        item = self.notifications.make_test_notification(self.store.data)
+        if self.clients:
+            await self.broadcast(item)
+        return web.json_response({"ok": True, "notification": item, "recent": self.notifications.recent})
+
+    async def _notification_loop(self) -> None:
+        while True:
+            try:
+                fresh = await asyncio.to_thread(self.notifications.poll_new, self.store.data)
+                if fresh and self.clients:
+                    for item in fresh:
+                        await self.broadcast(item)
+            except Exception:
+                pass
+            await asyncio.sleep(0.9)
+
     async def start(self) -> web.AppRunner:
         loop = asyncio.get_running_loop()
         disc_port = int(self.store.data.get("server", {}).get("discovery_port", 18192))
@@ -801,6 +850,7 @@ class DeckServer:
         self._metrics_task = asyncio.create_task(self._metrics_loop())
         self._lyric_task = asyncio.create_task(self._lyric_loop())
         self._window_task = asyncio.create_task(self._window_loop())
+        self._notif_task = asyncio.create_task(self._notification_loop())
         runner = web.AppRunner(self.app)
         await runner.setup()
         port = int(self.store.data.get("server", {}).get("port", 18191))
@@ -816,6 +866,8 @@ class DeckServer:
             self._lyric_task.cancel()
         if self._window_task:
             self._window_task.cancel()
+        if self._notif_task:
+            self._notif_task.cancel()
         if self._discovery_transport:
             self._discovery_transport.close()
         for ws in list(self.clients):

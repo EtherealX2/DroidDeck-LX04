@@ -103,6 +103,27 @@ public class MainActivity extends Activity {
     private TextView flipMinView = null;
     private TextView flipMetaView = null;
 
+    // Floating Liquid Glass + Morphing Notification Banner overlay
+    private FrameLayout notifCard;
+    private BentoWidgets.LiquidGlassDrawable notifGlassBg;
+    private LinearLayout notifContentCol;
+    private TextView notifBadgeView;
+    private TextView notifAppView;
+    private TextView notifTimeView;
+    private TextView notifTitleView;
+    private TextView notifBodyView;
+    private View notifProgressBar;
+    private android.animation.ValueAnimator notifMorphAnim;
+    private Runnable notifExpandRunnable;
+    private Runnable notifHideRunnable;
+    private int notifMaxWidthPx = 0;
+
+    // Floating Dynamic Island Action Capsule (replaces plain topBar feedbackView)
+    private LinearLayout islandPill;
+    private BentoWidgets.LiquidGlassDrawable islandGlassBg;
+    private TextView islandIconView;
+    private TextView islandTextView;
+
     private Bitmap currentCoverBitmap = null;
     private String currentCoverId = "";
     private final Map<String, Bitmap> customIcons = new HashMap<>();
@@ -200,7 +221,7 @@ public class MainActivity extends Activity {
         }
     };
 
-    private final Runnable clearFeedbackTask = () -> feedbackView.setText("");
+    private final Runnable clearFeedbackTask = () -> hideIslandPill();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -284,9 +305,7 @@ public class MainActivity extends Activity {
 
         feedbackView = new TextView(this);
         feedbackView.setText("");
-        feedbackView.setTextColor(Color.parseColor("#38BDF8"));
-        feedbackView.setTextSize(11);
-        feedbackView.setPadding(0, 0, dp(8), 0);
+        feedbackView.setVisibility(View.GONE);
         topBar.addView(feedbackView);
 
         backPill = makeTopPill("‹ 返回", v -> popFolder());
@@ -306,8 +325,234 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         rootLayout.addView(gridHost);
 
-        setContentView(rootLayout);
+        FrameLayout windowRoot = new FrameLayout(this);
+        windowRoot.setBackgroundColor(Color.parseColor("#09090B"));
+        windowRoot.addView(rootLayout, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        buildIslandPill(windowRoot);
+        buildNotificationBanner(windowRoot);
+        setContentView(windowRoot);
         renderPlaceholder("正在局域网自动搜索电脑...\n点击右上角「连」可手动输入 IP 或 USB 有线直连");
+    }
+
+    private void buildNotificationBanner(FrameLayout parent) {
+        notifCard = new FrameLayout(this);
+        notifCard.setElevation(dp(20));
+        notifCard.setVisibility(View.GONE);
+        notifCard.setClickable(true);
+
+        // Liquid Glass native Canvas Drawable background (strictly respects WRAP_CONTENT height)
+        notifGlassBg = new BentoWidgets.LiquidGlassDrawable(this);
+        notifCard.setBackground(notifGlassBg);
+
+        LinearLayout outerCol = new LinearLayout(this);
+        outerCol.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(12), dp(10), dp(12), dp(12));
+
+        notifBadgeView = new TextView(this);
+        notifBadgeView.setTextColor(Color.WHITE);
+        notifBadgeView.setTextSize(15);
+        notifBadgeView.setTypeface(Typeface.DEFAULT_BOLD);
+        notifBadgeView.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(dp(36), dp(36));
+        badgeLp.rightMargin = dp(10);
+        notifBadgeView.setLayoutParams(badgeLp);
+        row.addView(notifBadgeView);
+
+        notifContentCol = new LinearLayout(this);
+        notifContentCol.setOrientation(LinearLayout.VERTICAL);
+        notifContentCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout metaRow = new LinearLayout(this);
+        metaRow.setOrientation(LinearLayout.HORIZONTAL);
+        metaRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        notifAppView = new TextView(this);
+        notifAppView.setTextSize(10.5f);
+        notifAppView.setTypeface(Typeface.DEFAULT_BOLD);
+        notifAppView.setSingleLine(true);
+        notifAppView.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        metaRow.addView(notifAppView);
+
+        notifTimeView = new TextView(this);
+        notifTimeView.setTextSize(10f);
+        notifTimeView.setTextColor(Color.parseColor("#CBD5E1"));
+        notifTimeView.setSingleLine(true);
+        metaRow.addView(notifTimeView);
+        notifContentCol.addView(metaRow);
+
+        notifTitleView = new TextView(this);
+        notifTitleView.setTextSize(13f);
+        notifTitleView.setTypeface(Typeface.DEFAULT_BOLD);
+        notifTitleView.setTextColor(Color.WHITE);
+        notifTitleView.setSingleLine(true);
+        notifTitleView.setEllipsize(TextUtils.TruncateAt.END);
+        notifContentCol.addView(notifTitleView);
+
+        notifBodyView = new TextView(this);
+        notifBodyView.setTextSize(11.5f);
+        notifBodyView.setTextColor(Color.parseColor("#E2E8F0"));
+        notifBodyView.setMaxLines(2);
+        notifBodyView.setEllipsize(TextUtils.TruncateAt.END);
+        notifContentCol.addView(notifBodyView);
+
+        row.addView(notifContentCol);
+
+        TextView closeBtn = new TextView(this);
+        closeBtn.setText("×");
+        closeBtn.setTextSize(16);
+        closeBtn.setTextColor(Color.parseColor("#94A3B8"));
+        closeBtn.setPadding(dp(8), 0, dp(2), 0);
+        row.addView(closeBtn);
+
+        outerCol.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        notifCard.addView(outerCol, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Subtle glowing hairline countdown bar
+        notifProgressBar = new View(this);
+        FrameLayout.LayoutParams progLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(2), Gravity.BOTTOM);
+        progLp.leftMargin = dp(18);
+        progLp.rightMargin = dp(18);
+        notifCard.addView(notifProgressBar, progLp);
+
+        notifCard.setOnClickListener(v -> hideNotificationBanner());
+
+        notifMaxWidthPx = Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(456));
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
+                notifMaxWidthPx, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        cardLp.topMargin = dp(10);
+        parent.addView(notifCard, cardLp);
+    }
+
+    private void showNotificationBanner(String app, String badge, String colorHex,
+                                        String title, String body, String timeStr, int durationSec) {
+        if (notifCard == null) return;
+        int accent;
+        try {
+            accent = Color.parseColor(colorHex != null && !colorHex.isEmpty() ? colorHex : "#38BDF8");
+        } catch (Exception e) {
+            accent = Color.parseColor("#38BDF8");
+        }
+        notifGlassBg.setAccentColor(accent);
+
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(accent);
+        badgeBg.setCornerRadius(dp(12));
+        badgeBg.setStroke(dp(1), Color.parseColor("#55FFFFFF"));
+        notifBadgeView.setBackground(badgeBg);
+        notifBadgeView.setText(badge != null && !badge.isEmpty() ? badge : "通");
+
+        notifAppView.setText(app != null && !app.isEmpty() ? app : "系统通知");
+        notifAppView.setTextColor(accent);
+        notifTimeView.setText(timeStr != null ? timeStr : "");
+        notifTitleView.setText(title != null ? title : "");
+        if (body != null && !body.trim().isEmpty()) {
+            notifBodyView.setText(body);
+            notifBodyView.setVisibility(View.VISIBLE);
+        } else {
+            notifBodyView.setVisibility(View.GONE);
+        }
+        notifProgressBar.setBackgroundColor(accent);
+
+        if (notifHideRunnable != null) ui.removeCallbacks(notifHideRunnable);
+        if (notifExpandRunnable != null) ui.removeCallbacks(notifExpandRunnable);
+        if (notifMorphAnim != null) notifMorphAnim.cancel();
+        notifCard.animate().cancel();
+        notifProgressBar.animate().cancel();
+
+        // Phase 1: Compact glowing pill drops in (Motion-Primitives Morphing Dialog style)
+        final int pillW = dp(164);
+        final int targetW = notifMaxWidthPx > 0 ? notifMaxWidthPx : dp(420);
+        ViewGroup.LayoutParams clp = notifCard.getLayoutParams();
+        clp.width = pillW;
+        notifCard.setLayoutParams(clp);
+        notifGlassBg.setCornerRadiusPx(dp(28));
+
+        notifTitleView.setAlpha(0f);
+        notifTitleView.setTranslationY(dp(6));
+        notifBodyView.setAlpha(0f);
+        notifBodyView.setTranslationY(dp(8));
+
+        notifCard.setVisibility(View.VISIBLE);
+        notifCard.setAlpha(0f);
+        notifCard.setScaleX(0.86f);
+        notifCard.setScaleY(0.86f);
+        notifCard.setTranslationY(-dp(76));
+        notifCard.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(260)
+                .setInterpolator(new OvershootInterpolator(1.15f))
+                .start();
+
+        int durMs = Math.max(3000, Math.min(15000, durationSec * 1000));
+
+        // Phase 2: Spring Morph expansion pill -> full Liquid Glass card + diagonal sheen
+        notifExpandRunnable = () -> {
+            if (notifCard.getVisibility() != View.VISIBLE) return;
+            notifMorphAnim = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            notifMorphAnim.setDuration(380);
+            notifMorphAnim.setInterpolator(new OvershootInterpolator(0.85f));
+            notifMorphAnim.addUpdateListener(a -> {
+                float p = (Float) a.getAnimatedValue();
+                float clamped = Math.max(0f, Math.min(1.06f, p));
+                ViewGroup.LayoutParams lp2 = notifCard.getLayoutParams();
+                lp2.width = Math.round(pillW + (targetW - pillW) * Math.min(1f, clamped));
+                notifCard.setLayoutParams(lp2);
+                notifGlassBg.setCornerRadiusPx(dp(28) - dp(8) * Math.min(1f, Math.max(0f, p)));
+            });
+            notifMorphAnim.start();
+
+            notifGlassBg.triggerSheen();
+            notifTitleView.animate().alpha(1f).translationY(0f).setStartDelay(90).setDuration(240).start();
+            notifBodyView.animate().alpha(1f).translationY(0f).setStartDelay(140).setDuration(260).start();
+
+            notifProgressBar.post(() -> {
+                notifProgressBar.setPivotX(0f);
+                notifProgressBar.setScaleX(1f);
+                notifProgressBar.animate()
+                        .scaleX(0f)
+                        .setDuration(durMs)
+                        .setInterpolator(new android.view.animation.LinearInterpolator())
+                        .start();
+            });
+        };
+        ui.postDelayed(notifExpandRunnable, 130);
+
+        try {
+            notifCard.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        } catch (Exception ignored) {}
+
+        notifHideRunnable = this::hideNotificationBanner;
+        ui.postDelayed(notifHideRunnable, durMs + 160);
+    }
+
+    private void hideNotificationBanner() {
+        if (notifCard == null || notifCard.getVisibility() != View.VISIBLE) return;
+        if (notifHideRunnable != null) ui.removeCallbacks(notifHideRunnable);
+        if (notifExpandRunnable != null) ui.removeCallbacks(notifExpandRunnable);
+        if (notifMorphAnim != null) notifMorphAnim.cancel();
+        notifCard.animate().cancel();
+        notifCard.animate()
+                .translationY(-dp(86))
+                .alpha(0f)
+                .scaleX(0.86f)
+                .scaleY(0.86f)
+                .setDuration(230)
+                .setInterpolator(new DecelerateInterpolator(1.8f))
+                .withEndAction(() -> notifCard.setVisibility(View.GONE))
+                .start();
     }
 
     private View makeTopPill(String label, View.OnClickListener listener) {
@@ -443,10 +688,126 @@ public class MainActivity extends Activity {
         showFeedback(nightMode ? "夜间低亮" : "正常亮度");
     }
 
-    private void showFeedback(String text) {
-        feedbackView.setText(text);
+    private void buildIslandPill(FrameLayout parent) {
+        islandPill = new LinearLayout(this);
+        islandPill.setOrientation(LinearLayout.HORIZONTAL);
+        islandPill.setGravity(Gravity.CENTER_VERTICAL);
+        islandPill.setPadding(dp(11), dp(6), dp(14), dp(6));
+        islandPill.setElevation(dp(16));
+        islandPill.setVisibility(View.GONE);
+
+        islandGlassBg = new BentoWidgets.LiquidGlassDrawable(this);
+        islandGlassBg.setCornerRadiusPx(dp(24));
+        islandPill.setBackground(islandGlassBg);
+
+        islandIconView = new TextView(this);
+        islandIconView.setTextColor(Color.WHITE);
+        islandIconView.setTextSize(11f);
+        islandIconView.setTypeface(Typeface.DEFAULT_BOLD);
+        islandIconView.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(dp(18), dp(18));
+        icLp.rightMargin = dp(7);
+        islandIconView.setLayoutParams(icLp);
+        islandPill.addView(islandIconView);
+
+        islandTextView = new TextView(this);
+        islandTextView.setTextColor(Color.parseColor("#F8FAFC"));
+        islandTextView.setTextSize(11.5f);
+        islandTextView.setTypeface(Typeface.DEFAULT_BOLD);
+        islandTextView.setSingleLine(true);
+        islandTextView.setEllipsize(TextUtils.TruncateAt.END);
+        islandTextView.setMaxWidth(dp(340));
+        islandPill.addView(islandTextView);
+
+        islandPill.setOnClickListener(v -> hideIslandPill());
+
+        FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        pillLp.topMargin = dp(6);
+        parent.addView(islandPill, pillLp);
+    }
+
+    private void hideIslandPill() {
+        if (islandPill == null || islandPill.getVisibility() != View.VISIBLE) return;
         ui.removeCallbacks(clearFeedbackTask);
-        ui.postDelayed(clearFeedbackTask, 2200);
+        islandPill.animate().cancel();
+        islandPill.animate()
+                .translationY(-dp(32))
+                .scaleX(0.55f)
+                .scaleY(0.72f)
+                .alpha(0f)
+                .setDuration(210)
+                .setInterpolator(new DecelerateInterpolator(1.8f))
+                .withEndAction(() -> islandPill.setVisibility(View.GONE))
+                .start();
+    }
+
+    private void showFeedback(String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        if (islandPill == null) {
+            feedbackView.setText(text);
+            return;
+        }
+        String low = text.toLowerCase();
+        int accent = Color.parseColor("#38BDF8");
+        String glyph = "✦";
+        if (low.contains("失败") || low.contains("断开") || low.contains("错误")) {
+            accent = Color.parseColor("#F87171");
+            glyph = "!";
+        } else if (low.contains("同步") || low.contains("已连接") || low.contains("成功") || low.contains("完成")) {
+            accent = Color.parseColor("#34D399");
+            glyph = "✓";
+        } else if (low.contains("媒体") || low.contains("播放") || low.contains("暂停") || low.contains("next")
+                || low.contains("prev") || low.contains("静音") || low.contains("音量") || low.contains("曲")) {
+            accent = Color.parseColor("#A78BFA");
+            glyph = "♪";
+        } else if (low.contains("夜间") || low.contains("亮度") || low.contains("锁屏")) {
+            accent = Color.parseColor("#FBBF24");
+            glyph = "☾";
+        }
+
+        islandGlassBg.setAccentColor(accent);
+        GradientDrawable icBg = new GradientDrawable();
+        icBg.setColor(accent);
+        icBg.setCornerRadius(dp(9));
+        islandIconView.setBackground(icBg);
+        islandIconView.setText(glyph);
+        islandTextView.setText(text);
+
+        ui.removeCallbacks(clearFeedbackTask);
+        islandPill.animate().cancel();
+
+        boolean alreadyVisible = islandPill.getVisibility() == View.VISIBLE && islandPill.getAlpha() > 0.5f;
+        if (alreadyVisible) {
+            // Dynamic Island live morph pulse when updating text in-place
+            islandPill.setScaleX(0.92f);
+            islandPill.setScaleY(0.94f);
+            islandPill.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .translationY(0f)
+                    .alpha(1f)
+                    .setDuration(240)
+                    .setInterpolator(new OvershootInterpolator(1.5f))
+                    .start();
+        } else {
+            islandPill.setVisibility(View.VISIBLE);
+            islandPill.setAlpha(0f);
+            islandPill.setScaleX(0.45f);
+            islandPill.setScaleY(0.68f);
+            islandPill.setTranslationY(-dp(36));
+            islandPill.animate()
+                    .translationY(0f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .alpha(1f)
+                    .setDuration(300)
+                    .setInterpolator(new OvershootInterpolator(1.25f))
+                    .start();
+        }
+        islandGlassBg.triggerSheen();
+        ui.postDelayed(clearFeedbackTask, 2100);
     }
 
     private void autoDiscoverAndConnect() {
@@ -610,6 +971,16 @@ public class MainActivity extends Activity {
                     flipClockMode = true;
                     renderCurrentView();
                 }
+            } else if ("notification".equals(type)) {
+                showNotificationBanner(
+                        obj.optString("app", "系统通知"),
+                        obj.optString("badge", "通"),
+                        obj.optString("color", "#38BDF8"),
+                        obj.optString("title", ""),
+                        obj.optString("body", ""),
+                        obj.optString("time", ""),
+                        obj.optInt("duration", 6)
+                );
             } else if ("metrics".equals(type)) {
                 latestMetrics = DeckModels.Metrics.fromJson(obj.optJSONObject("metrics"));
                 refreshLiveMetrics();

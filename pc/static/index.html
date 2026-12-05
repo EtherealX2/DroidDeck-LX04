@@ -946,6 +946,80 @@
       cursor: pointer; position: relative;
     }
     .fs-flip-clock.active { display: flex; }
+    .notif-banner {
+      position: absolute; top: 10px; left: 50%; width: 158px; max-width: 448px;
+      transform: translate(-50%, -140%) scale(0.84); opacity: 0; pointer-events: none; z-index: 65;
+      background: linear-gradient(155deg, rgba(30, 38, 56, 0.72) 0%, rgba(16, 20, 32, 0.62) 100%);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 999px; padding: 9px 13px 13px 13px;
+      box-shadow:
+        0 18px 46px rgba(0,0,0,0.62),
+        inset 0 1px 0 rgba(255,255,255,0.34),
+        inset 0 -1px 0 rgba(255,255,255,0.08);
+      backdrop-filter: blur(24px) saturate(190%);
+      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      transition:
+        transform 0.42s cubic-bezier(.22,1.22,.36,1),
+        opacity 0.24s ease,
+        width 0.44s cubic-bezier(.22,1.18,.36,1),
+        border-radius 0.4s cubic-bezier(.22,1,.36,1);
+      overflow: hidden; cursor: pointer;
+    }
+    .notif-banner.pill-in {
+      transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto;
+      width: 176px; border-radius: 999px;
+    }
+    .notif-banner.expanded {
+      transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto;
+      width: 88%; border-radius: 22px;
+    }
+    .notif-banner::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 14% 0%, var(--notif-glow, rgba(56,189,248,0.28)), transparent 58%);
+    }
+    .notif-sheen {
+      position: absolute; top: -40%; left: -60%; width: 42%; height: 220%; pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+      transform: rotate(22deg);
+    }
+    .notif-banner.expanded .notif-sheen { animation: notifGlassSheen 0.85s cubic-bezier(.22,1,.36,1) 0.12s forwards; }
+    @keyframes notifGlassSheen {
+      from { left: -55%; opacity: 1; }
+      to { left: 135%; opacity: 0; }
+    }
+    .notif-inner { position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; }
+    .notif-badge {
+      width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 900; color: #fff;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+    .notif-body-wrap { flex: 1; min-width: 0; }
+    .notif-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; color: #cbd5e1; font-weight: 700; }
+    .notif-title {
+      font-size: 12.5px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
+      opacity: 0; transform: translateY(4px); transition: opacity 0.28s ease 0.14s, transform 0.28s ease 0.14s;
+    }
+    .notif-text {
+      font-size: 11px; color: rgba(226,232,240,0.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
+      opacity: 0; transform: translateY(4px); transition: opacity 0.28s ease 0.2s, transform 0.28s ease 0.2s;
+    }
+    .notif-banner.expanded .notif-title,
+    .notif-banner.expanded .notif-text { opacity: 1; transform: translateY(0); }
+    .notif-vaul-handle {
+      position: relative; z-index: 2; width: 32px; height: 3.5px; border-radius: 999px;
+      background: rgba(255,255,255,0.28); margin: 7px auto 0 auto;
+      opacity: 0; transition: opacity 0.25s ease 0.2s;
+    }
+    .notif-banner.expanded .notif-vaul-handle { opacity: 1; }
+    .notif-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; background: rgba(255,255,255,0.08); }
+    .notif-prog-bar { height: 100%; width: 100%; transform-origin: left center; }
+    .recent-notif-row {
+      display: flex; align-items: center; gap: 8px; padding: 6px 9px;
+      border-radius: 9px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+      font-size: 11.5px; color: #cbd5e1;
+    }
+    .recent-notif-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
     .flip-pair { display: flex; align-items: center; gap: 14px; }
     .flip-card {
       width: 158px; height: 148px; border-radius: 20px; position: relative;
@@ -1518,6 +1592,7 @@
                 <div class="bento-grid" id="bentoGrid"></div>
                 <div class="fs-media-preview" id="fsMediaPreview"></div>
                 <div class="fs-flip-clock" id="fsFlipClock"></div>
+                <div class="notif-banner" id="notifBanner" title="点击关闭通知"></div>
               </div>
               <img class="lx04-shell-img" src="/static/lx04_shell.svg" alt="DroidDeck 预览设备" />
             </div>
@@ -1820,6 +1895,29 @@
         <div class="panel-card">
           <div class="panel-head"><div class="panel-title">已连接设备</div></div>
           <div id="onlineClients" class="hint">暂无设备连接到面板服务</div>
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08);">
+            <div class="panel-head" style="margin-bottom:10px;">
+              <div class="panel-title">🔔 电脑消息通知推送（Windows 原生）</div>
+              <button type="button" class="btn primary" id="btnTestNotif" style="padding:5px 11px;font-size:12px;">🔔 发送测试通知</button>
+            </div>
+            <label class="checkbox-row"><input type="checkbox" id="cfgNotifEnabled" /> 开启电脑通知弹窗推送（支持微信 / QQ / 飞书 / 系统通知）</label>
+            <label class="checkbox-row"><input type="checkbox" id="cfgNotifPrivacy" /> 隐私保护模式（设备端仅显示来源应用，隐藏消息正文）</label>
+            <div class="form-grid" style="grid-template-columns:120px 1fr;gap:8px;margin-top:6px;">
+              <div class="form-row">
+                <label>停留时长（秒）</label>
+                <input type="number" id="cfgNotifDuration" min="3" max="15" value="6" />
+              </div>
+              <div class="form-row">
+                <label>屏蔽应用关键词（逗号分隔）</label>
+                <input type="text" id="cfgNotifIgnore" placeholder="如：篡改猴, 安全中心" />
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+              <button type="button" class="btn" id="btnSaveNotifSettings">保存通知设置</button>
+              <span class="hint" style="margin:0;">微信/QQ 需在电脑端设置里开启「系统通知提示」</span>
+            </div>
+            <div id="recentNotifList" class="hint" style="margin-top:10px;display:flex;flex-direction:column;gap:5px;"></div>
+          </div>
         </div>
         <div class="panel-card" id="agentApiSettingsCard" style="grid-column: 1 / -1;">
           <div class="panel-head">
@@ -4556,6 +4654,12 @@
       ev.target.checked = !!r.enabled;
       toast(r.message || (r.ok ? "开机自启状态已更新" : "设置失败"));
     };
+    function syncNotifFieldsToConfig() {
+      config.server.notifications_enabled = document.getElementById("cfgNotifEnabled").checked;
+      config.server.notification_privacy = document.getElementById("cfgNotifPrivacy").checked;
+      config.server.notification_duration = Math.max(3, Math.min(15, parseInt(document.getElementById("cfgNotifDuration").value || "6", 10) || 6));
+      config.server.notification_ignore_apps = document.getElementById("cfgNotifIgnore").value.trim();
+    }
     document.getElementById("btnSaveSettings").onclick = async () => {
       config.server.device_name = document.getElementById("cfgDeviceName").value.trim() || "我的电脑";
       config.server.lyric_offset = parseFloat(document.getElementById("cfgLyricOffset").value || "0.55");
@@ -4563,7 +4667,104 @@
       config.server.auto_switch_pages = document.getElementById("cfgAutoSwitch").checked;
       config.server.media_auto_apps = document.getElementById("cfgMediaAutoApps").value.split(",").map(s => s.trim()).filter(Boolean);
       config.deck.keep_screen_on = document.getElementById("cfgKeepOn").checked;
-      await saveConfig("系统设置、天气城市与自动呼出媒体软件已生效");
+      syncNotifFieldsToConfig();
+      await saveConfig("系统设置、通知推送与天气城市已生效");
+    };
+    document.getElementById("btnSaveNotifSettings").onclick = async () => {
+      syncNotifFieldsToConfig();
+      await saveConfig("电脑消息通知推送设置已保存");
+    };
+
+    let _notifHideTimer = null;
+    let _notifExpandTimer = null;
+    let _lastPreviewNotifId = "";
+    function dismissPreviewNotification() {
+      const el = document.getElementById("notifBanner");
+      if (!el) return;
+      if (_notifHideTimer) clearTimeout(_notifHideTimer);
+      if (_notifExpandTimer) clearTimeout(_notifExpandTimer);
+      el.classList.remove("dragging");
+      el.style.transform = "";
+      el.style.opacity = "";
+      el.classList.remove("expanded");
+      setTimeout(() => el.classList.remove("pill-in"), 130);
+    }
+    function showPreviewNotification(n) {
+      if (!n) return;
+      const el = document.getElementById("notifBanner");
+      if (!el) return;
+      const color = n.color || "#38BDF8";
+      const dur = Math.max(3, Math.min(15, Number(n.duration || 6)));
+      el.style.setProperty("--notif-glow", color + "55");
+      el.style.transform = "";
+      el.style.opacity = "";
+      el.classList.remove("expanded", "pill-in", "dragging");
+      el.innerHTML = `
+        <div class="notif-sheen"></div>
+        <div class="notif-inner">
+          <div class="notif-badge" style="background:linear-gradient(145deg, ${escapeHtml(color)}, ${escapeHtml(color)}bb);">${escapeHtml(n.badge || "通")}</div>
+          <div class="notif-body-wrap">
+            <div class="notif-meta">
+              <span style="color:${escapeHtml(color)};">${escapeHtml(n.app || "系统通知")}</span>
+              <span>${escapeHtml(n.time || "")}</span>
+            </div>
+            <div class="notif-title">${escapeHtml(n.title || "")}</div>
+            ${n.body ? `<div class="notif-text">${escapeHtml(n.body)}</div>` : ""}
+          </div>
+        </div>
+        <div class="notif-prog"><div class="notif-prog-bar" id="notifProgBar" style="background:${escapeHtml(color)};"></div></div>
+      `;
+      void el.offsetWidth;
+      // Phase 1: Morphing compact pill drops in
+      el.classList.add("pill-in");
+      if (_notifExpandTimer) clearTimeout(_notifExpandTimer);
+      // Phase 2: Morph-expands into full Liquid Glass card
+      _notifExpandTimer = setTimeout(() => {
+        el.classList.add("expanded");
+        const bar = document.getElementById("notifProgBar");
+        if (bar) {
+          bar.style.transition = "none";
+          bar.style.transform = "scaleX(1)";
+          requestAnimationFrame(() => {
+            bar.style.transition = `transform ${dur}s linear`;
+            bar.style.transform = "scaleX(0)";
+          });
+        }
+      }, 140);
+      if (_notifHideTimer) clearTimeout(_notifHideTimer);
+      _notifHideTimer = setTimeout(dismissPreviewNotification, dur * 1000 + 180);
+    }
+    document.getElementById("notifBanner").onclick = dismissPreviewNotification;
+
+    function renderRecentNotifications(list) {
+      const box = document.getElementById("recentNotifList");
+      if (!box) return;
+      if (!list || !list.length) {
+        box.innerHTML = `<span class="hint" style="margin:0;">暂无最近推送记录，点右上角「🔔 发送测试通知」可立即预览弹窗效果</span>`;
+        return;
+      }
+      box.innerHTML = list.slice(0, 5).map(n => `
+        <div class="recent-notif-row">
+          <span class="recent-notif-dot" style="background:${escapeHtml(n.color || "#38BDF8")};"></span>
+          <b style="color:#fff;white-space:nowrap;">${escapeHtml(n.app || "通知")}</b>
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(n.title || "")}${n.body ? " · " + escapeHtml(n.body) : ""}</span>
+          <span style="color:#64748b;font-size:10.5px;">${escapeHtml(n.time || "")}</span>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("btnTestNotif").onclick = async () => {
+      try {
+        const res = await fetch("/api/notifications/test", { method: "POST" }).then(r => r.json());
+        if (res.notification) {
+          _lastPreviewNotifId = res.notification.id || "";
+          showPreviewNotification(res.notification);
+          renderRecentNotifications(res.recent || []);
+          toast(`已向在线设备推送测试通知：${res.notification.app} · ${res.notification.title}`);
+        }
+      } catch (e) {
+        toast("发送测试通知失败");
+      }
     };
 
     function escapeHtml(s) {
@@ -4573,11 +4774,20 @@
     async function poll() {
       if (draggingVol || draggingWidget || dragPageIdx !== null) return;
       try {
-        const [info, m, fg] = await Promise.all([
+        const [info, m, fg, nr] = await Promise.all([
           fetch("/api/info").then(r => r.json()),
           fetch("/api/metrics").then(r => r.json()),
           fetch("/api/apps/foreground").then(r => r.json()).catch(() => ({ app: "" })),
+          fetch("/api/notifications/recent").then(r => r.json()).catch(() => ({ recent: [] })),
         ]);
+        if (nr && Array.isArray(nr.recent)) {
+          renderRecentNotifications(nr.recent);
+          const newest = nr.recent[0];
+          if (newest && newest.id && newest.id !== _lastPreviewNotifId) {
+            if (_lastPreviewNotifId !== "") showPreviewNotification(newest);
+            _lastPreviewNotifId = newest.id;
+          }
+        }
         metrics = m;
         document.getElementById("lanPill").innerHTML = `局域网 <b>${info.ip}:${info.port}</b>`;
         const clients = info.clients || [];
@@ -4634,6 +4844,10 @@
       document.getElementById("cfgWeatherCity").value = config.server.weather_city || "北京";
       document.getElementById("cfgKeepOn").checked = config.deck.keep_screen_on !== false;
       document.getElementById("cfgAutoSwitch").checked = config.server.auto_switch_pages !== false;
+      document.getElementById("cfgNotifEnabled").checked = config.server.notifications_enabled !== false;
+      document.getElementById("cfgNotifPrivacy").checked = !!config.server.notification_privacy;
+      document.getElementById("cfgNotifDuration").value = String(config.server.notification_duration ?? 6);
+      document.getElementById("cfgNotifIgnore").value = config.server.notification_ignore_apps || "";
       const ma = config.server.media_auto_apps;
       document.getElementById("cfgMediaAutoApps").value = Array.isArray(ma) ? ma.join(", ") : (ma || "");
       fetch("/api/autostart").then(r => r.json()).then(a => {

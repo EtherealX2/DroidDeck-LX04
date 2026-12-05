@@ -1909,4 +1909,136 @@ public class BentoWidgets {
             }
         }
     }
+
+    /**
+     * Liquid Glass (glinui-inspired) frosted translucent Drawable with brand radial bloom,
+     * top specular refraction rim, dynamic corner radius for Morphing animations, and diagonal sheen sweep.
+     * Using Drawable avoids stretching WRAP_CONTENT FrameLayout containers to fullscreen height.
+     */
+    public static class LiquidGlassDrawable extends android.graphics.drawable.Drawable {
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint topMistPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final Path clipPath = new Path();
+
+        private int accentColor = Color.parseColor("#38BDF8");
+        private float cornerRadiusPx = 40f;
+        private float sheenPos = -1f;
+        private ValueAnimator sheenAnim;
+
+        public LiquidGlassDrawable(Context ctx) {
+            borderPaint.setStyle(Paint.Style.STROKE);
+            borderPaint.setStrokeWidth(Math.max(2f, ctx.getResources().getDisplayMetrics().density * 1.1f));
+        }
+
+        public void setAccentColor(int color) {
+            this.accentColor = color;
+            invalidateSelf();
+        }
+
+        public void setCornerRadiusPx(float r) {
+            this.cornerRadiusPx = r;
+            invalidateSelf();
+        }
+
+        public void triggerSheen() {
+            if (sheenAnim != null) sheenAnim.cancel();
+            sheenAnim = ValueAnimator.ofFloat(0f, 1f);
+            sheenAnim.setDuration(720);
+            sheenAnim.setInterpolator(new DecelerateInterpolator(1.8f));
+            sheenAnim.addUpdateListener(a -> {
+                sheenPos = (Float) a.getAnimatedValue();
+                invalidateSelf();
+            });
+            sheenAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    sheenPos = -1f;
+                    invalidateSelf();
+                }
+            });
+            sheenAnim.start();
+        }
+
+        @Override
+        public void draw(Canvas c) {
+            android.graphics.Rect b = getBounds();
+            int w = b.width();
+            int h = b.height();
+            if (w <= 0 || h <= 0) return;
+
+            float inset = borderPaint.getStrokeWidth() * 0.5f;
+            rect.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
+            float rad = Math.min(cornerRadiusPx, Math.min(w, h) * 0.5f);
+
+            clipPath.reset();
+            clipPath.addRoundRect(rect, rad, rad, Path.Direction.CW);
+            c.save();
+            c.clipPath(clipPath);
+
+            // 1. Translucent Liquid Glass base tint
+            fillPaint.setShader(new LinearGradient(
+                    rect.left, rect.top, rect.left + w * 0.35f, rect.bottom,
+                    Color.argb(214, 28, 36, 54),
+                    Color.argb(198, 14, 18, 30),
+                    Shader.TileMode.CLAMP));
+            c.drawRoundRect(rect, rad, rad, fillPaint);
+
+            // 2. Soft brand-tinted radial bloom from top-left
+            int glowA = Color.argb(82, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor));
+            glowPaint.setShader(new android.graphics.RadialGradient(
+                    rect.left + w * 0.16f, rect.top + h * 0.08f, Math.max(w * 0.55f, h * 1.4f),
+                    glowA, Color.TRANSPARENT, Shader.TileMode.CLAMP));
+            c.drawRect(rect, glowPaint);
+
+            // 3. Subtle upper frosted reflection band
+            topMistPaint.setShader(new LinearGradient(
+                    rect.left, rect.top, rect.left, rect.top + h * 0.45f,
+                    Color.argb(38, 255, 255, 255),
+                    Color.TRANSPARENT,
+                    Shader.TileMode.CLAMP));
+            c.drawRect(rect.left, rect.top, rect.right, rect.top + h * 0.45f, topMistPaint);
+
+            // 4. Animated diagonal glass sheen sweep
+            if (sheenPos >= 0f && sheenPos <= 1f) {
+                float sx = rect.left - w * 0.4f + sheenPos * (w * 1.8f);
+                float band = w * 0.34f;
+                sheenPaint.setShader(new LinearGradient(
+                        sx - band, rect.top, sx + band, rect.top + h * 0.7f,
+                        new int[]{Color.TRANSPARENT, Color.argb(66, 255, 255, 255), Color.TRANSPARENT},
+                        new float[]{0f, 0.5f, 1f},
+                        Shader.TileMode.CLAMP));
+                c.drawRect(rect, sheenPaint);
+            }
+            c.restore();
+
+            // 5. Luminous glass refraction border
+            borderPaint.setShader(new LinearGradient(
+                    rect.left, rect.top, rect.left, rect.bottom,
+                    Color.argb(110, 255, 255, 255),
+                    Color.argb(28, 255, 255, 255),
+                    Shader.TileMode.CLAMP));
+            c.drawRoundRect(rect, rad, rad, borderPaint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            fillPaint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter colorFilter) {
+            fillPaint.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
+    }
 }

@@ -26,6 +26,10 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "auto_switch_pages": True,
         "media_auto_apps": [],
         "weather_city": "北京",
+        "notifications_enabled": True,
+        "notification_privacy": False,
+        "notification_duration": 6,
+        "notification_ignore_apps": "",
     },
     "agents": [],
     "scrcpy": {

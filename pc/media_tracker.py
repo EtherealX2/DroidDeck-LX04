@@ -438,3 +438,45 @@ class MediaTracker:
             return self.latest
         except Exception:
             return self.latest
+
+    async def control_session(self, cmd: str) -> Tuple[bool, str]:
+        """
+        Control the active Windows SMTC media session directly via WinRT RPC.
+        Completely bypasses keyboard SendInput, UIPI, DirectInput, and fullscreen game anti-cheat hooks.
+        """
+        c = (cmd or "").strip().lower()
+        if c not in ("play_pause", "next", "prev", "stop"):
+            return False, ""
+        try:
+            from winrt.windows.media.control import (
+                GlobalSystemMediaTransportControlsSessionManager as SessionManager,
+            )
+            if self._manager is None:
+                self._manager = await SessionManager.request_async()
+            session = self._manager.get_current_session()
+            if session is None:
+                sessions = self._manager.get_sessions()
+                if sessions and len(sessions) > 0:
+                    session = sessions[0]
+            if session is None:
+                return False, ""
+
+            ok = False
+            label = c
+            if c == "play_pause":
+                ok = bool(await session.try_toggle_play_pause_async())
+                label = "播放/暂停"
+            elif c == "next":
+                ok = bool(await session.try_skip_next_async())
+                label = "下一曲"
+            elif c == "prev":
+                ok = bool(await session.try_skip_previous_async())
+                label = "上一曲"
+            elif c == "stop":
+                ok = bool(await session.try_stop_async())
+                label = "停止播放"
+            if ok:
+                return True, f"已执行: {label}"
+        except Exception:
+            pass
+        return False, ""
