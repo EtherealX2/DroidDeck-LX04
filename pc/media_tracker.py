@@ -27,7 +27,8 @@ APP_NAME_MAP = {
     "foobar": "Foobar2000",
     "vlc": "VLC",
     "bilibili": "哔哩哔哩",
-    "foliam": "Foliam 音乐",
+    "foliam": "Folia 音乐",
+    "folia": "Folia 音乐",
     "yesplay": "YesPlayMusic",
     "lx-music": "洛雪音乐",
 }
@@ -39,7 +40,7 @@ VIDEO_APP_HINTS = (
 )
 MUSIC_APP_HINTS = (
     "cloudmusic", "netease", "qqmusic", "kugou", "kuwo",
-    "spotify", "applemusic", "foobar", "foliam", "yesplay", "lx-music",
+    "spotify", "applemusic", "foobar", "foliam", "folia", "yesplay", "lx-music",
 )
 
 LRC_LINE_RE = re.compile(r"\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]")
@@ -98,29 +99,121 @@ def _http_get_json(url: str, headers: Optional[Dict[str, str]] = None, timeout: 
         return json.loads(resp.read().decode("utf-8", errors="ignore"))
 
 
-def fetch_lyrics_sync(title: str, artist: str) -> List[Tuple[float, str]]:
-    """Fetch synced LRC lyrics from NetEase Cloud Music first, then LRCLIB fallback."""
-    clean_title = re.sub(r"\s*[\(\[（【].*?[\)\]）】]\s*", " ", title or "").strip() or (title or "").strip()
-    clean_artist = (artist or "").split("/")[0].split(",")[0].strip()
-    if not clean_title:
+def _norm_text(s: str) -> str:
+    s = (s or "").lower()
+    s = re.sub(r"[\(\[（【].*?[\)\]）】]", "", s)
+    s = re.sub(r"[\s\-_·.,!?'\"~`/:;，。！？、：；《》]+", "", s)
+    return s
+
+
+def _split_artists(artist: str) -> List[str]:
+    parts = re.split(r"[/,&、，]+|\s+feat\.?\s+|\s+ft\.?\s+", artist or "", flags=re.IGNORECASE)
+    return [_norm_text(p) for p in parts if _norm_text(p)]
+
+
+def _score_candidate(
+    cand_title: str,
+    cand_artists: List[str],
+    cand_dur_sec: float,
+    want_title_raw: str,
+    want_title_norm: str,
+    want_artists: List[str],
+    want_dur_sec: float,
+) -> int:
+    ct_norm = _norm_text(cand_title)
+    if not ct_norm or not want_title_norm:
+        return -999
+
+    score = 0
+    if ct_norm == want_title_norm:
+        score += 60
+    elif want_title_norm in ct_norm or ct_norm in want_title_norm:
+        ratio = min(len(ct_norm), len(want_title_norm)) / float(max(len(ct_norm), len(want_title_norm)))
+        if ratio >= 0.6:
+            score += 32
+        else:
+            score -= 25
+    else:
+        return -999
+
+    # Artist verification
+    if want_artists:
+        cand_a_norms = [_norm_text(a) for a in cand_artists if _norm_text(a)]
+        matched_artist = any(
+            (wa == ca or wa in ca or ca in wa)
+            for wa in want_artists
+            for ca in cand_a_norms
+        )
+        if matched_artist:
+            score += 45
+        else:
+            score -= 40
+
+    # Duration match (crucial to avoid Live / DJ / sped-up / wrong master)
+    if want_dur_sec > 15.0 and cand_dur_sec > 15.0:
+        diff = abs(cand_dur_sec - want_dur_sec)
+        if diff <= 3.0:
+            score += 40
+        elif diff <= 7.0:
+            score += 20
+        elif diff <= 15.0:
+            score += 0
+        elif diff <= 30.0:
+            score -= 25
+        else:
+            score -= 50
+
+    # Penalize unwanted remix/live/cover/instrumental unless user's title has it
+    low_want = (want_title_raw or "").lower()
+    low_cand = (cand_title or "").lower()
+    for tag in ("dj", "live", "翻唱", "伴奏", "纯音乐", "remix", "sped up", "加速", "降调"):
+        if tag in low_cand and tag not in low_want:
+            score -= 25
+
+    return score
+
+
+def fetch_lyrics_sync(title: str, artist: str, duration_sec: float = 0.0) -> List[Tuple[float, str]]:
+    """Fetch synced LRC lyrics with strict title + artist + duration verification."""
+    raw_title = (title or "").strip()
+    raw_artist = (artist or "").strip()
+    # Handle "Artist - Title" combined titles if artist is empty
+    if not raw_artist and " - " in raw_title:
+        p0, p1 = raw_title.split(" - ", 1)
+        raw_artist, raw_title = p0.strip(), p1.strip()
+
+    clean_title = re.sub(r"\s*[\(\[（【].*?[\)\]）】]\s*", " ", raw_title).strip() or raw_title
+    clean_artist = (raw_artist.split("/")[0].split(",")[0].split("、")[0]).strip()
+    want_title_norm = _norm_text(raw_title)
+    want_artists = _split_artists(raw_artist)
+    if not clean_title or not want_title_norm:
         return []
 
-    # Source 1: NetEase Cloud Music public search + lyric API
+    # Source 1: NetEase Cloud Music search (top 10) with strict multi-factor scoring
     try:
         query = f"{clean_title} {clean_artist}".strip()
         s_url = "https://music.163.com/api/search/get/web?" + urllib.parse.urlencode(
-            {"s": query, "type": 1, "offset": 0, "total": "true", "limit": 3}
+            {"s": query, "type": 1, "offset": 0, "total": "true", "limit": 10}
         )
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
             "Referer": "https://music.163.com/",
         }
-        s_data = _http_get_json(s_url, headers=headers, timeout=4.0)
+        s_data = _http_get_json(s_url, headers=headers, timeout=4.5)
         songs = ((s_data or {}).get("result") or {}).get("songs") or []
+        scored = []
         for song in songs:
             sid = song.get("id")
             if not sid:
                 continue
+            cname = song.get("name") or ""
+            cartists = [a.get("name") or "" for a in (song.get("artists") or [])]
+            cdur = float(song.get("duration") or 0) / 1000.0
+            sc = _score_candidate(cname, cartists, cdur, raw_title, want_title_norm, want_artists, duration_sec)
+            if sc >= 30:
+                scored.append((sc, sid))
+        scored.sort(key=lambda x: x[0], reverse=True)
+        for _sc, sid in scored[:4]:
             l_url = f"https://music.163.com/api/song/lyric?id={sid}&lv=1&tv=-1"
             l_data = _http_get_json(l_url, headers=headers, timeout=4.0)
             lrc = ((l_data or {}).get("lrc") or {}).get("lyric") or ""
@@ -130,14 +223,25 @@ def fetch_lyrics_sync(title: str, artist: str) -> List[Tuple[float, str]]:
     except Exception:
         pass
 
-    # Source 2: LRCLIB open synced lyrics API
+    # Source 2: LRCLIB open synced lyrics API (verified by title/artist/duration)
     try:
-        q = urllib.parse.urlencode({"track_name": clean_title, "artist_name": clean_artist})
+        params: Dict[str, Any] = {"track_name": clean_title}
+        if clean_artist:
+            params["artist_name"] = clean_artist
+        if duration_sec > 15.0:
+            params["duration"] = int(round(duration_sec))
+        q = urllib.parse.urlencode(params)
         data = _http_get_json(f"https://lrclib.net/api/get?{q}", timeout=4.0)
-        synced = (data or {}).get("syncedLyrics") or ""
-        parsed = _parse_lrc(synced)
-        if parsed:
-            return parsed
+        if isinstance(data, dict):
+            synced = data.get("syncedLyrics") or ""
+            ct = data.get("trackName") or ""
+            ca = data.get("artistName") or ""
+            cd = float(data.get("duration") or 0)
+            sc = _score_candidate(ct, [ca], cd, raw_title, want_title_norm, want_artists, duration_sec)
+            if sc >= 30 and synced:
+                parsed = _parse_lrc(synced)
+                if parsed:
+                    return parsed
     except Exception:
         pass
 
@@ -185,6 +289,8 @@ class MediaTracker:
         self._lyrics_loading: set = set()
         self._last_pos_sec = 0.0
         self._last_pos_ts = time.monotonic()
+        self._prev_raw_pos = -1.0
+        self._prev_last_updated_iso = ""
         self._duration_sec = 0.0
         self._is_playing = False
         self.offset_sec: float = 0.55
@@ -215,8 +321,9 @@ class MediaTracker:
 
     def force_load_lyrics(self) -> None:
         if self._current_key and self._current_title:
+            self._lyrics_cache.pop(self._current_key, None)
             asyncio.create_task(
-                self._load_lyrics_bg(self._current_key, self._current_title, self._current_artist)
+                self._load_lyrics_bg(self._current_key, self._current_title, self._current_artist, self._duration_sec)
             )
 
     def _lookup_lyric_window(self, key: str, pos_sec: float) -> Tuple[bool, str, str, str, str]:
@@ -285,13 +392,13 @@ class MediaTracker:
             }
         return None
 
-    async def _load_lyrics_bg(self, key: str, title: str, artist: str) -> None:
+    async def _load_lyrics_bg(self, key: str, title: str, artist: str, duration_sec: float = 0.0) -> None:
         if key in self._lyrics_cache or key in self._lyrics_loading:
             return
         self._lyrics_loading.add(key)
         try:
             loop = asyncio.get_running_loop()
-            parsed = await loop.run_in_executor(None, fetch_lyrics_sync, title, artist)
+            parsed = await loop.run_in_executor(None, fetch_lyrics_sync, title, artist, duration_sec)
             if len(self._lyrics_cache) > 25:
                 self._lyrics_cache.pop(next(iter(self._lyrics_cache)))
             self._lyrics_cache[key] = parsed
@@ -337,19 +444,23 @@ class MediaTracker:
                 self.latest = self._empty_state()
                 return self.latest
 
-            # Timeline position calibrated via SMTC last_updated_time when available
+            # Robust SMTC timeline sync:
+            # Players like Folia update raw_pos continuously without refreshing last_updated_time,
+            # while players like NetEase freeze raw_pos and only refresh on seek/track-change.
             raw_pos = tl.position.total_seconds() if (tl and tl.position) else 0.0
             duration = tl.end_time.total_seconds() if (tl and tl.end_time) else 0.0
-            calibrated_pos = raw_pos
-            if raw_pos > 0 and is_playing and tl and tl.last_updated_time:
+            lu_iso = ""
+            lu_elapsed: Optional[float] = None
+            if tl and tl.last_updated_time:
                 try:
                     lu = tl.last_updated_time
                     if isinstance(lu, datetime):
                         if lu.tzinfo is None:
                             lu = lu.replace(tzinfo=timezone.utc)
-                        elapsed = (datetime.now(timezone.utc) - lu).total_seconds()
-                        if 0.0 <= elapsed <= 600.0:
-                            calibrated_pos = raw_pos + elapsed
+                        lu_iso = lu.isoformat()
+                        el = (datetime.now(timezone.utc) - lu).total_seconds()
+                        if 0.0 <= el <= 12.0:
+                            lu_elapsed = el
                 except Exception:
                     pass
             now_mono = time.monotonic()
@@ -359,8 +470,16 @@ class MediaTracker:
                 self._current_key = track_key
                 self._current_title = title
                 self._current_artist = artist
-                self._last_pos_sec = max(0.0, calibrated_pos)
+                # Guard against stale end-of-previous-track position right after song switch
+                init_pos = max(0.0, raw_pos)
+                if duration > 10.0 and init_pos >= duration - 1.5:
+                    init_pos = 0.0
+                elif is_playing and lu_elapsed is not None and init_pos > 0:
+                    init_pos = min(duration, init_pos + lu_elapsed) if duration > 0 else (init_pos + lu_elapsed)
+                self._last_pos_sec = init_pos
                 self._last_pos_ts = now_mono
+                self._prev_raw_pos = raw_pos
+                self._prev_last_updated_iso = lu_iso
                 self._cover_b64 = ""
                 self._cover_id = ""
                 self._cover_color = "#2A2438"
@@ -385,16 +504,31 @@ class MediaTracker:
 
                 media_type_init = "video" if (not is_music_app and (is_video_app or self._cover_wide)) else "music"
                 if media_type_init == "music":
-                    asyncio.create_task(self._load_lyrics_bg(track_key, title, artist))
+                    asyncio.create_task(self._load_lyrics_bg(track_key, title, artist, duration))
             else:
-                if raw_pos > 0:
-                    cur_est = self._last_pos_sec + ((now_mono - self._last_pos_ts) if is_playing else 0.0)
-                    # Smoothly re-sync whenever drift exceeds 0.45s or playback paused
-                    if abs(calibrated_pos - cur_est) > 0.45 or not is_playing:
-                        self._last_pos_sec = max(0.0, calibrated_pos)
-                        self._last_pos_ts = now_mono
-                elif not is_playing:
+                raw_changed = abs(raw_pos - self._prev_raw_pos) > 0.05
+                lu_changed = bool(lu_iso and lu_iso != self._prev_last_updated_iso)
+                if raw_changed:
+                    # Player actively reported a new position (real-time tick or user seek) -> trust raw_pos directly!
+                    self._last_pos_sec = max(0.0, raw_pos)
                     self._last_pos_ts = now_mono
+                elif lu_changed and is_playing and raw_pos >= 0:
+                    # Player refreshed last_updated_time (e.g. resume/seek to same point)
+                    synced = raw_pos + (lu_elapsed if lu_elapsed is not None else 0.0)
+                    self._last_pos_sec = max(0.0, synced)
+                    self._last_pos_ts = now_mono
+                elif not is_playing:
+                    # Freeze local estimate at current position while paused
+                    if self._is_playing:
+                        self._last_pos_sec = self._last_pos_sec + (now_mono - self._last_pos_ts)
+                    elif raw_pos > 0 and abs(raw_pos - self._last_pos_sec) > 1.5:
+                        self._last_pos_sec = raw_pos
+                    self._last_pos_ts = now_mono
+                elif not self._is_playing and is_playing:
+                    # Just resumed from pause -> reset monotonic anchor without jumping
+                    self._last_pos_ts = now_mono
+                self._prev_raw_pos = raw_pos
+                self._prev_last_updated_iso = lu_iso
 
             if is_playing:
                 est_pos = self._last_pos_sec + (now_mono - self._last_pos_ts)
