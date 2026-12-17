@@ -232,8 +232,9 @@ class ScrcpyManager:
                 return {"ok": False, "message": "未检测到在线的安卓设备"}
             target = online[0]["serial"]
 
-        # Wake screen if asleep and launch DroidDeck to foreground
+        # Wake screen if asleep, dismiss keyguard, and launch DroidDeck to foreground
         self._run_adb(["-s", target, "shell", "input", "keyevent", "KEYCODE_WAKEUP"], timeout=5)
+        self._run_adb(["-s", target, "shell", "wm", "dismiss-keyguard"], timeout=4)
         code, out, err = self._run_adb(
             ["-s", target, "shell", "am", "start", "-n", "com.lx04deck.app/.MainActivity"],
             timeout=10,
@@ -241,7 +242,8 @@ class ScrcpyManager:
         ok = code == 0 and "error" not in (out + err).lower()
         return {
             "ok": ok,
-            "message": f"已在设备 ({target}) 启动 DroidDeck！" if ok else f"启动失败: {out} {err}".strip(),
+            "serial": target,
+            "message": f"已唤醒并在设备 ({target}) 启动 DroidDeck！" if ok else f"启动失败: {out} {err}".strip(),
         }
 
     def install_apk(self, serial: str, apk_path: Optional[str] = None) -> Dict[str, Any]:

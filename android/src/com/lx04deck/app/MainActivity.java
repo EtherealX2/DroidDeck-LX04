@@ -2401,6 +2401,26 @@ public class MainActivity extends Activity {
         blp.topMargin = dp(4);
         card.addView(bar, blp);
 
+        timeTv.setSingleLine(true);
+        timeTv.setIncludeFontPadding(false);
+        stTv.setSingleLine(true);
+        stTv.setEllipsize(TextUtils.TruncateAt.END);
+        card.addOnLayoutChangeListener((v, l, topY, r, bot, ol, ot, or2, ob) -> {
+            int cw = r - l, ch = bot - topY;
+            if (cw <= 0 || ch <= 0 || (cw == (or2 - ol) && ch == (ob - ot))) return;
+            float availW = Math.max(dp(24), cw - dp(20));
+            float availH = Math.max(dp(24), ch - dp(16));
+            float tPx = Math.max(dp(16), Math.min(availH * 0.42f, availW / 3.1f));
+            timeTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, tPx);
+            float mw = timeTv.getPaint().measureText("25:00");
+            if (mw > availW * 0.92f && mw > 0f) {
+                tPx = Math.max(dp(14), tPx * (availW * 0.92f / mw));
+                timeTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, tPx);
+            }
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(dp(10), Math.min(dp(18), availH * 0.13f)));
+            stTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(dp(9), Math.min(dp(15), availH * 0.11f)));
+        });
+
         attachSpringTap(card, () -> sendPomodoroCmd("toggle"));
 
         PomoBinding bind = new PomoBinding();
@@ -2811,6 +2831,17 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         card.addView(spark, slp);
 
+        val.setSingleLine(true);
+        val.setIncludeFontPadding(false);
+        card.addOnLayoutChangeListener((v, l, topY, r, bot, ol, ot, or2, ob) -> {
+            int cw = r - l, ch = bot - topY;
+            if (cw <= 0 || ch <= 0 || (cw == (or2 - ol) && ch == (ob - ot))) return;
+            float availW = Math.max(dp(24), cw - dp(20));
+            float availH = Math.max(dp(24), ch - dp(12));
+            label.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(dp(10), Math.min(dp(18), availH * 0.14f)));
+            val.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(dp(16), Math.min(availH * 0.34f, availW / 2.8f)));
+        });
+
         SparkBinding bind = new SparkBinding();
         bind.valView = val;
         bind.sparkView = spark;
@@ -2823,6 +2854,7 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
+        card.setPadding(dp(8), dp(6), dp(8), dp(6));
         card.setBackground(cardBg(safeColor(b.color, "#16161A"), 16, true));
 
         TextView t = new TextView(this);
@@ -2830,6 +2862,8 @@ public class MainActivity extends Activity {
         t.setTextColor(Color.WHITE);
         t.setTextSize(23);
         t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setSingleLine(true);
+        t.setIncludeFontPadding(false);
         t.setGravity(Gravity.CENTER);
         card.addView(t);
 
@@ -2837,8 +2871,44 @@ public class MainActivity extends Activity {
         d.setText("");
         d.setTextColor(Color.parseColor("#A1A1AA"));
         d.setTextSize(10);
+        d.setSingleLine(true);
+        d.setEllipsize(TextUtils.TruncateAt.END);
         d.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dLp.topMargin = dp(4);
+        d.setLayoutParams(dLp);
         card.addView(d);
+
+        card.addOnLayoutChangeListener((v, l, top, r, bot, ol, ot, or2, ob) -> {
+            int cw = r - l;
+            int ch = bot - top;
+            if (cw <= 0 || ch <= 0) return;
+            if (cw == (or2 - ol) && ch == (ob - ot)) return;
+            float availW = Math.max(dp(24), cw - dp(16));
+            float availH = Math.max(dp(24), ch - dp(12));
+
+            // Dynamic time font size proportional to actual card box
+            float timePx = Math.min(availH * 0.56f, availW / 3.05f);
+            timePx = Math.max(dp(16), timePx);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, timePx);
+            float measured = t.getPaint().measureText("88:88");
+            if (measured > availW * 0.94f && measured > 0f) {
+                timePx = timePx * (availW * 0.94f / measured);
+                t.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(dp(14), timePx));
+            }
+
+            // Dynamic date font size proportional to card box & time size
+            float datePx = Math.min(timePx * 0.34f, Math.min(availH * 0.21f, availW / 8.8f));
+            datePx = Math.max(dp(9), datePx);
+            d.setTextSize(TypedValue.COMPLEX_UNIT_PX, datePx);
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) d.getLayoutParams();
+            int gap = Math.max(dp(2), Math.min(dp(12), Math.round(availH * 0.055f)));
+            if (lp.topMargin != gap) {
+                lp.topMargin = gap;
+                d.setLayoutParams(lp);
+            }
+        });
 
         attachSpringTap(card, () -> toggleFlipClock());
 
@@ -3028,8 +3098,19 @@ public class MainActivity extends Activity {
         val.setText("--");
         val.setTextColor(Color.WHITE);
         val.setTextSize(20);
+        val.setSingleLine(true);
+        val.setIncludeFontPadding(false);
         val.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(val);
+
+        card.addOnLayoutChangeListener((v, l, topY, r, bot, ol, ot, or2, ob) -> {
+            int cw = r - l, ch = bot - topY;
+            if (cw <= 0 || ch <= 0 || (cw == (or2 - ol) && ch == (ob - ot))) return;
+            float availW = Math.max(dp(24), cw - dp(16));
+            float availH = Math.max(dp(24), ch - dp(12));
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(dp(10), Math.min(dp(20), availH * 0.18f)));
+            val.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(dp(16), Math.min(availH * 0.46f, availW / 3.0f)));
+        });
 
         MonitorBinding bind = new MonitorBinding();
         bind.valView = val;
@@ -3045,16 +3126,20 @@ public class MainActivity extends Activity {
         card.setBackground(cardBg(safeColor(b.color, "#3B82F6"), bigTile ? 20 : 16, true));
         card.setPadding(dp(bigTile ? 10 : 6), dp(bigTile ? 12 : 8), dp(bigTile ? 10 : 6), dp(bigTile ? 12 : 8));
 
-        if (b.iconImage != null && !b.iconImage.isEmpty() && customIcons.containsKey(b.iconImage)) {
+        final View iconView;
+        final boolean isCustomImg = b.iconImage != null && !b.iconImage.isEmpty() && customIcons.containsKey(b.iconImage);
+        if (isCustomImg) {
             ImageView iv = new ImageView(this);
             iv.setImageBitmap(customIcons.get(b.iconImage));
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             int sz = dp(bigTile ? 48 : 28);
             card.addView(iv, new LinearLayout.LayoutParams(sz, sz));
+            iconView = iv;
         } else {
             BentoWidgets.VectorIconView icon = new BentoWidgets.VectorIconView(this, b.icon, Color.WHITE);
             int sz = dp(bigTile ? 36 : 23);
             card.addView(icon, new LinearLayout.LayoutParams(sz, sz));
+            iconView = icon;
         }
 
         TextView label = new TextView(this);
@@ -3067,6 +3152,22 @@ public class MainActivity extends Activity {
         label.setGravity(Gravity.CENTER);
         label.setPadding(0, dp(bigTile ? 7 : 3), 0, 0);
         card.addView(label);
+
+        card.addOnLayoutChangeListener((v, l, topY, r, bot, ol, ot, or2, ob) -> {
+            int cw = r - l, ch = bot - topY;
+            if (cw <= 0 || ch <= 0 || (cw == (or2 - ol) && ch == (ob - ot))) return;
+            float minSide = Math.min(cw, ch);
+            int iconSz = Math.round(Math.max(dp(20), Math.min(dp(86), minSide * (isCustomImg ? 0.46f : 0.36f))));
+            ViewGroup.LayoutParams ilp = iconView.getLayoutParams();
+            if (ilp != null && (ilp.width != iconSz || ilp.height != iconSz)) {
+                ilp.width = iconSz;
+                ilp.height = iconSz;
+                iconView.setLayoutParams(ilp);
+            }
+            float lblPx = Math.max(dp(10), Math.min(dp(24), Math.min(ch * 0.16f, cw * 0.16f)));
+            label.setTextSize(TypedValue.COMPLEX_UNIT_PX, lblPx);
+            label.setPadding(0, Math.max(dp(3), Math.round(ch * 0.05f)), 0, 0);
+        });
 
         attachSpringTap(card, () -> triggerButton(b.id));
         return card;

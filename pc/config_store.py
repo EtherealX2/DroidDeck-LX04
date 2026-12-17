@@ -24,6 +24,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "discovery_port": 18192,
         "device_name": "我的电脑",
         "auto_switch_pages": True,
+        "auto_wake_device": False,
         "media_auto_apps": [],
         "weather_city": "北京",
         "notifications_enabled": True,

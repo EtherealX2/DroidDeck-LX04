@@ -125,6 +125,7 @@ class DeckServer:
         self._lyric_task: asyncio.Task | None = None
         self._window_task: asyncio.Task | None = None
         self._notif_task: asyncio.Task | None = None
+        self._auto_wake_task: asyncio.Task | None = None
         self._last_fg_app: str = ""
         self._last_fg_title: str = ""
         self._last_auto_page_id: str = ""
@@ -836,6 +837,25 @@ class DeckServer:
                 pass
             await asyncio.sleep(0.9)
 
+    async def _auto_wake_loop(self) -> None:
+        """On PC startup, gently retry waking & launching DroidDeck on paired USB/Wi-Fi Android device."""
+        await asyncio.sleep(2.5)
+        for _ in range(10):
+            try:
+                if not self.store.data.get("server", {}).get("auto_wake_device", False):
+                    return
+                if self.clients:
+                    return
+                res = await asyncio.to_thread(self.scrcpy.launch_app, "")
+                if res.get("ok"):
+                    # Wait briefly to confirm WebSocket connects
+                    await asyncio.sleep(4.5)
+                    if self.clients:
+                        return
+            except Exception:
+                pass
+            await asyncio.sleep(5.0)
+
     async def start(self) -> web.AppRunner:
         loop = asyncio.get_running_loop()
         disc_port = int(self.store.data.get("server", {}).get("discovery_port", 18192))
@@ -851,6 +871,8 @@ class DeckServer:
         self._lyric_task = asyncio.create_task(self._lyric_loop())
         self._window_task = asyncio.create_task(self._window_loop())
         self._notif_task = asyncio.create_task(self._notification_loop())
+        if self.store.data.get("server", {}).get("auto_wake_device", False):
+            self._auto_wake_task = asyncio.create_task(self._auto_wake_loop())
         runner = web.AppRunner(self.app)
         await runner.setup()
         port = int(self.store.data.get("server", {}).get("port", 18191))
@@ -868,6 +890,8 @@ class DeckServer:
             self._window_task.cancel()
         if self._notif_task:
             self._notif_task.cancel()
+        if self._auto_wake_task:
+            self._auto_wake_task.cancel()
         if self._discovery_transport:
             self._discovery_transport.close()
         for ws in list(self.clients):

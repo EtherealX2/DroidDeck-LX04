@@ -1520,6 +1520,405 @@
     .app-pick-card:hover { background: rgba(59,130,246,0.14); border-color: rgba(59,130,246,0.45); transform: translateY(-1px); }
     .app-pick-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .app-pick-exe { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* =====================================================================
+       Apple HIG macOS Studio Redesign (per dickwu/apple-design-skill)
+       - Two-layer discipline: Liquid Glass ONLY on floating functional layer
+       - Content layer: Calm opaque Apple Dark Mode grouped surfaces
+       - Semantic color restraint (#0A84FF primary, #30D158 ok, #FF453A danger)
+       - Native macOS pill toggles, >=32px hit targets, full A11y fallbacks
+       ===================================================================== */
+    :root {
+      --bg: #111113;
+      --surface: #1c1c1e;
+      --card: #242426;
+      --card-hover: #2c2c2e;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --text: #f5f5f7;
+      --muted: #a1a1a6;
+      --accent: #0a84ff;
+      --ok: #30d158;
+      --warn: #ff9f0a;
+      --danger: #ff453a;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(ellipse 90% 42% at 50% -10%, rgba(10, 132, 255, 0.07), transparent 65%);
+      background-size: 100% 100%;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Functional Layer: Liquid Glass Unified macOS Toolbar */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 12px 28px;
+      background: rgba(24, 24, 27, 0.72);
+      backdrop-filter: blur(28px) saturate(1.45);
+      -webkit-backdrop-filter: blur(28px) saturate(1.45);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow:
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+        0 10px 28px rgba(0, 0, 0, 0.24);
+    }
+    .brand {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text);
+    }
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #1f8bff 0%, #0a84ff 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 2px 8px rgba(10, 132, 255, 0.32);
+    }
+
+    /* Apple Pill Segmented Control */
+    .seg-nav {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+    .tab-btn {
+      min-height: 30px;
+      padding: 6px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+    .tab-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Calm Monochrome Status Pills */
+    .pill {
+      min-height: 30px;
+      padding: 5px 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .pill b { color: var(--text); font-weight: 600; }
+    .dot {
+      background: var(--ok);
+      box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.18);
+    }
+    .dot.off { background: #636366; box-shadow: none; }
+
+    /* Content Layer: Spacious macOS Studio Canvas */
+    main {
+      max-width: 1440px;
+      padding: 24px 28px 44px;
+    }
+    .layout-split {
+      grid-template-columns: 1.52fr 1fr;
+      gap: 22px;
+    }
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px rgba(0, 0, 0, 0.22);
+    }
+    .panel-head {
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    /* Sticky Right Inspector on Desktop */
+    @media (min-width: 1081px) {
+      #tab-deck .layout-split > .panel-card:last-child {
+        position: sticky;
+        top: 76px;
+        max-height: calc(100vh - 100px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+      }
+    }
+
+    /* Buttons: Apple Color Budget (Monochrome default, System Blue prominent) */
+    .btn {
+      min-height: 32px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 10px rgba(10, 132, 255, 0.28);
+    }
+    .btn.primary:hover { background: #1e8fff; filter: none; }
+    .btn.success {
+      background: rgba(48, 209, 88, 0.18);
+      color: #63e284;
+      border-color: rgba(48, 209, 88, 0.32);
+    }
+    .btn.success:hover { background: rgba(48, 209, 88, 0.26); }
+    .btn.danger {
+      background: rgba(255, 69, 58, 0.14);
+      color: #ff6961;
+      border-color: rgba(255, 69, 58, 0.28);
+    }
+    .btn.danger:hover { background: rgba(255, 69, 58, 0.24); }
+
+    /* Keyboard Focus Ring (Apple Accessibility) */
+    .btn:focus-visible, .tab-btn:focus-visible, .page-chip:focus-visible,
+    input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.42);
+      border-color: var(--accent);
+    }
+
+    /* Refined Form Inputs & Grouped Controls */
+    .form-row label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input[type="text"], input[type="number"], input[type="password"], select, textarea {
+      min-height: 34px;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 13px;
+      padding: 6px 11px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    input[type="text"]:hover, input[type="number"]:hover, input[type="password"]:hover, select:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+      background: #28282b;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, input[type="password"]:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.28);
+      background: #28282b;
+    }
+
+    /* Native macOS Sequoia / iOS Toggle Switches for all .checkbox-row controls */
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-height: 34px;
+      padding: 6px 2px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .checkbox-row input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      position: relative;
+      width: 38px;
+      height: 22px;
+      min-height: 22px;
+      padding: 0;
+      flex-shrink: 0;
+      border-radius: 999px;
+      background: #3a3a3c;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      transition: background 0.22s var(--spring), border-color 0.22s ease;
+    }
+    .checkbox-row input[type="checkbox"]::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.42);
+      transition: transform 0.24s var(--spring);
+    }
+    .checkbox-row input[type="checkbox"]:checked {
+      background: var(--ok);
+      border-color: rgba(48, 209, 88, 0.5);
+    }
+    .checkbox-row input[type="checkbox"]:checked::after {
+      transform: translateX(16px);
+    }
+
+    /* Pages Bar & Binding Strip */
+    .page-chip {
+      min-height: 30px;
+      padding: 5px 14px;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .page-chip:hover { color: var(--text); background: var(--card-hover); }
+    .page-chip.active {
+      background: #f5f5f7;
+      color: #111113;
+      border-color: #f5f5f7;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    }
+    .bind-bar {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    /* Calm Apple Xcode-Simulator-style Device Preview Stage */
+    .bento-tile.tile-clock {
+      container-type: size;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 8px;
+    }
+    .bento-tile.tile-clock .clock-time {
+      font-size: clamp(16px, min(48cqh, 28cqw), 92px) !important;
+      line-height: 1.02 !important;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .bento-tile.tile-clock .clock-date {
+      font-size: clamp(9px, min(17cqh, 9.5cqw), 24px) !important;
+      margin-top: clamp(2px, 5cqh, 12px) !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 96%;
+    }
+    .bento-tile.tile-pomo { container-type: size; }
+    .bento-tile.tile-pomo .pomo-time {
+      font-size: clamp(16px, min(42cqh, 24cqw), 76px) !important;
+      line-height: 1.05 !important;
+    }
+    .bento-tile.tile-spark { container-type: size; }
+    .bento-tile.tile-spark .spark-val {
+      font-size: clamp(16px, min(32cqh, 22cqw), 64px) !important;
+    }
+    .bento-tile.tile-mon { container-type: size; }
+    .bento-tile.tile-mon .mon-val {
+      font-size: clamp(16px, min(42cqh, 24cqw), 72px) !important;
+    }
+    .lx04-stage {
+      background: radial-gradient(circle at 50% 38%, #1e1e24 0%, #131316 74%);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 20px;
+      padding: 24px 16px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    /* Connected Devices & Client Rows */
+    .client-row {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 11px 14px;
+    }
+    .client-tag {
+      background: rgba(255, 255, 255, 0.07);
+      border: none;
+      color: #d1d1d6;
+      font-size: 11px;
+      padding: 3px 8px;
+    }
+
+    /* Functional Layer: Liquid Glass Modal Sheets & Toast */
+    .modal-mask {
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .modal-box {
+      background: rgba(28, 28, 32, 0.86);
+      backdrop-filter: blur(32px) saturate(1.5);
+      -webkit-backdrop-filter: blur(32px) saturate(1.5);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 32px 80px rgba(0, 0, 0, 0.65);
+    }
+    .toast {
+      background: rgba(34, 34, 38, 0.86);
+      backdrop-filter: blur(24px) saturate(1.45);
+      -webkit-backdrop-filter: blur(24px) saturate(1.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .hint { color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+    /* Accessibility Fallbacks (liquid-glass.md checklist #5) */
+    @media (prefers-reduced-transparency: reduce) {
+      header, .modal-box, .toast, .notif-banner {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background: #1c1c1e !important;
+      }
+    }
+    @media (prefers-contrast: more) {
+      :root {
+        --border: rgba(255, 255, 255, 0.24);
+        --border-strong: rgba(255, 255, 255, 0.42);
+        --muted: #d1d1d6;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1882,6 +2281,10 @@
           </div>
           <label class="checkbox-row"><input type="checkbox" id="cfgKeepOn" /> 运行面板时保持设备屏幕常亮</label>
           <label class="checkbox-row"><input type="checkbox" id="cfgAutoStart" /> Windows 开机静默自启（随系统启动并驻留右下角托盘，不弹浏览器）</label>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <label class="checkbox-row" style="flex:1;min-width:240px;"><input type="checkbox" id="cfgAutoWakeDevice" /> 电脑启动时自动唤醒设备并打开 DroidDeck（需已配对 USB 或无线 ADB）</label>
+            <button type="button" class="btn" id="btnTestWakeDevice" style="white-space:nowrap;">⚡ 立即唤醒测试</button>
+          </div>
           <label class="checkbox-row"><input type="checkbox" id="cfgAutoSwitch" /> 开启智能自动切页（切换电脑前台软件时，设备自动切到对应绑定页面）</label>
           <div class="form-row" style="margin-top:8px;">
             <label>🎵 自动呼出全屏媒体的软件（切到这些软件时自动进入全屏播放，切走自动退出）</label>
@@ -4665,10 +5068,24 @@
       config.server.lyric_offset = parseFloat(document.getElementById("cfgLyricOffset").value || "0.55");
       config.server.weather_city = document.getElementById("cfgWeatherCity").value.trim() || "北京";
       config.server.auto_switch_pages = document.getElementById("cfgAutoSwitch").checked;
+      config.server.auto_wake_device = document.getElementById("cfgAutoWakeDevice").checked;
       config.server.media_auto_apps = document.getElementById("cfgMediaAutoApps").value.split(",").map(s => s.trim()).filter(Boolean);
       config.deck.keep_screen_on = document.getElementById("cfgKeepOn").checked;
       syncNotifFieldsToConfig();
-      await saveConfig("系统设置、通知推送与天气城市已生效");
+      await saveConfig("系统设置、开机自动唤醒、通知推送与天气城市已生效");
+    };
+    document.getElementById("btnTestWakeDevice").onclick = async () => {
+      toast("正在通过 ADB 唤醒设备并打开 DroidDeck...");
+      try {
+        const res = await fetch("/api/adb/launch-app", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({ serial: "" })
+        }).then(r => r.json());
+        toast(res.message || (res.ok ? "已唤醒设备并启动 DroidDeck" : "唤醒失败，请检查 USB 或无线 ADB"));
+      } catch (e) {
+        toast("唤醒请求失败");
+      }
     };
     document.getElementById("btnSaveNotifSettings").onclick = async () => {
       syncNotifFieldsToConfig();
@@ -4844,6 +5261,7 @@
       document.getElementById("cfgWeatherCity").value = config.server.weather_city || "北京";
       document.getElementById("cfgKeepOn").checked = config.deck.keep_screen_on !== false;
       document.getElementById("cfgAutoSwitch").checked = config.server.auto_switch_pages !== false;
+      document.getElementById("cfgAutoWakeDevice").checked = !!config.server.auto_wake_device;
       document.getElementById("cfgNotifEnabled").checked = config.server.notifications_enabled !== false;
       document.getElementById("cfgNotifPrivacy").checked = !!config.server.notification_privacy;
       document.getElementById("cfgNotifDuration").value = String(config.server.notification_duration ?? 6);
